@@ -26,7 +26,7 @@ This is the course's [Counter](https://github.com/stevehoover/LF-Building-a-RISC
 
 The loop is three parts wired to each other, so it uses direct wires. It runs left to right, and only the `PC` leaves it, on a tag at the far right. On the main board:
 
-1. On the left, a `32-BIT NUMBER DIAL` set to `4`, and an `ADD32` with the dial on its `B`.
+1. On the left, a `32-BIT NUMBER DIAL` named `B`, set to `4`, and an `ADD32` with the dial on its `B`.
 2. To its right, leaving a gap, a `MUX2X32` with the `ADD32`'s `SUM` on `I0`, nothing on `I1`, and an `RST` tag on `S`.
 3. To its right, a `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`.
 4. The register's `Q` goes back to the `ADD32`'s `A`, and on to a `32-BIT TAG` named `PC` at the far right.
@@ -52,7 +52,7 @@ The `PC` counts bytes, but the `ROM` counts words: the instruction at address `0
 
 1. Double-click the `BENCH` to work inside it.
 2. Place a `32-BIT NUMBER DIAL` named `A` on the left, and an `8-BIT NUMBER SCREEN` named `ADDR` on the right.
-3. A `32-BIT SPLITTER` on `A`, set to `PINS OF 1`.
+3. A `32-BIT SPLITTER` on `A`, set to `PINS OF 1` on its card. `PINS OF` is how many wires each pin carries, so this gives one pin per bit, labeled with the bit's place value: `1`, `2`, `4`, and so on.
 4. An `8-BIT SPLITTER`, flipped with `F` so it joins eight wires into a bus, into `ADDR`.
 5. Wire the splitter's bits 2 to 9 (`4` to `512`) to the joiner's bits 0 to 7 (`1` to `128`) with bulk wiring: `Shift+W`, a box around those eight pins of the splitter, a box around the joiner's eight inputs, and `Enter`.
 

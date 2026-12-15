@@ -23,7 +23,7 @@ The course gives its memory a read enable, `$is_load`. The game's memory always 
 
 On the main board:
 
-1. Place a `MEMORY 64KX32`. On its card, set `WORDS` to 256, the smallest size that holds the course's 32 words. Leave `BITS` at 32, and `WRITES` at `WHOLE WORDS`. Its address is now 8 bits wide.
+1. Place a `MEMORY 64KX32` named `DMEM`. On its card, set `WORDS` to 256, the smallest size that holds the course's 32 words. Leave `BITS` at 32, and `WRITES` at `WHOLE WORDS`. Its address is now 8 bits wide.
 2. A `WORDADDR` just left of it, with an `ALU_SUM` tag on its `A`, and its `ADDR` wired to the memory's address.
 3. On the memory: a `SRC2_VALUE` tag on its data in, an `IS_S` tag on its write, and a `CLK` tag on its clock.
 4. Its data out goes to a `32-BIT TAG` named `LD_DATA`, the course's `$ld_data`.

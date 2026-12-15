@@ -73,7 +73,7 @@ The following points apply specifically to Tiny Logic:
 - **Leave room between parts.** At this stage we are going to run "physical" wires to make every connection. Those take space on the board, and can't intersect components or pins. Leave gaps between components, and extra space around pins, so wires have room to route without taking the long way around.
 - **At most 12 input wires** in a chip that contains transistors and other electrical components. This is a limit of the game feature that abstracts chips into truth tables to speed up the simulation. All the gates in this chapter are well within the limit, but keep it in mind if you start to experiment.
 - **Least significant bits go on the top and right**. The game parts that deal with multiple bits put the lowest (the "1s digit") at the top or the right, depending on the orientation. Your chips should follow this convention to avoid unnecessary crossing of wires.
-- The only exception to this is in the `CREATE COMPONENT` window, where the `IN:` pins are listed with the lowest pin on the left. This can be confusing, because it sits adjacent to the truth table which follows the convention and lists the lowest pin on the right.
+- The only exception to this is in the `CREATE COMPONENT` window, where the `IN:` pins are listed with the lowest pin on the left. This can be confusing, because it sits next to the truth table, which follows the convention for inputs and lists the lowest input on the right. Outputs in the truth table are the other way around: the first output is on the left.
 - **Truth tables are read left to right.** A truth table tells you what output is produced by every combination of inputs. An entry of "001 10" for a chip with 3 inputs and 2 outputs means that if only the first input (the top pin, written last) is on then only the first output is on. The `CREATE COMPONENT` window shows the truth table for the chip you are making. The table is arranged to be read left to right, then top to bottom, so "000" is the start of the first row, then "001" is next on the first row, etc. This chapter will present truth tables in both the traditional format (one column, pins ordered as in the chip) for educational purposes and the game format (two columns, left to right, pins ordered bottom first) for comparison.
 
 ## Making a gate chip
@@ -114,7 +114,7 @@ Here is the traditional truth table for this gate:
 | 0 | 1 |
 | 1 | 0 |
 
-Select all of the parts and press `C` ("Make a chip"). In the `CREATE COMPONENT` window, look at the truth table presented in a different order and make sure it matches:
+Select all of the parts and press `C` ("Make a chip"). In the `CREATE COMPONENT` window, make sure the truth table matches:
 
 ```
 0 1    1 0

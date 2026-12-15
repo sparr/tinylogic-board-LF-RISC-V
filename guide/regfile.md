@@ -4,7 +4,7 @@ The CPU now knows what each instruction is. This chapter makes it do the two kin
 
 | Chip | Function | Built from |
 |---|---|---|
-| `SUBSET_ALU` | the course's first `$result`: `addi` and `add` | two `MUX2X32`s, an `ADD32`, and an `OR` |
+| `ALU_ADD` | the course's first `$result`: `addi` and `add` | two `MUX2X32`s, an `ADD32`, and an `OR` |
 | `WR_EN` | whether the instruction writes a register: it has an `rd`, and it isn't `x0` | `OR3`s, `OR`s, and an `AND` |
 
 ## The register file
@@ -30,7 +30,7 @@ On the main board:
 
 Leave `WRITE REGISTER`, `DATA IN`, and `WRITE` for the end of the chapter.
 
-## `SUBSET_ALU`
+## `ALU_ADD`
 
 ![The course's block diagram with the ALU highlighted](images/rv_alu.png)
 (The course notes an error in its diagram: the immediate takes the place of `src2`, not `src1`.)
@@ -64,9 +64,9 @@ Both are additions with `$src1_value` on one side, so one `ADD32` can do both: a
 
 The fourth row is the program's last `addi`: 45 plus -44 is 1. In the last two, the sum overflows 32 bits and wraps around, which is how adding a negative number works.
 
-Make the chip `SUBSET_ALU`, then clear the bench.
+Make the chip `ALU_ADD`, then clear the bench.
 
-On the main board, a `SUBSET_ALU` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_ADDI`, and `IS_ADD` tags on its inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
+On the main board, a `ALU_ADD` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_ADDI`, and `IS_ADD` tags on its inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
 
 ## `WR_EN`
 

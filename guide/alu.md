@@ -1,6 +1,6 @@
 # The full ALU
 
-`SUBSET_ALU` knows two instructions. This chapter replaces it with an ALU that does them all, the course's [Arithmetic Logic Unit](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#arithmetic-logic-unit) from Chapter 5. Most of the operations are chips you already have. The new ones are the shifts.
+`ALU_ADD` knows two instructions. This chapter replaces it with an ALU that does them all, the course's [Arithmetic Logic Unit](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#arithmetic-logic-unit) from Chapter 5. Most of the operations are chips you already have. The new ones are the shifts.
 
 | Chip | Function | Built from |
 |---|---|---|
@@ -81,7 +81,7 @@ Shifting right is the mirror image: each pin moves one place up the joiner, towa
 The fill is a 32-bit word, all 0s or all 1s, and each stage takes its top group from it.
 
 1. Place `32-BIT NUMBER DIAL`s named `A` and `B` and a `TOGGLE` named `ARITH` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
-2. The fill: a `B31` on `A`, and an `AND` on its `B31` and `ARITH`. A `MUX2X32` with nothing on `I0`, a fixed `32-BIT NUMBER DIAL` at `FFFFFFFF` on `I1`, and the `AND` on `S`. Its `OUT` is the fill.
+2. The fill: a `B31` on `A`, and an `AND` on its `B31` and `ARITH`. A `MUX2X32` with nothing on `I0`, a fixed `32-BIT NUMBER DIAL` named `-1`, set to `FFFFFFFF`, on `I1`, and the `AND` on `S`. Its `OUT` is the fill.
 3. A `32-BIT SPLITTER` on `B`, at `PINS OF 1`, as in `SHL32`.
 4. The shift by 1: a `32-BIT SPLITTER` on `A` and a flipped one to join, both at `PINS OF 1`. Wire each of the splitter's pins but the first to the joiner pin one place above it: `Shift+W`, a box around the splitter's bottom 31 pins, a box around the joiner's top 31 pins, and `Enter`. Then a third `32-BIT SPLITTER` at `PINS OF 1`, on the fill, with its bottom pin, bit 31, wired to the joiner's bottom pin. A `MUX2X32` with `A` on `I0`, the joiner on `I1`, and `B`'s bit 0 (`1`) on `S`.
 5. The shifts by 2, 4, 8, and 16: the same, each on the last mux's `OUT`, with all three splitters at `PINS OF 2`, `4`, `8`, and `16`, and `B`'s bits 1 to 4 (`2` to `16`) on their `S`. The last mux's `OUT` goes into `OUT`.
@@ -108,18 +108,18 @@ Make the chip `SHR32`, then clear the bench.
 ## `ALU`
 
 1. Place `32-BIT NUMBER DIAL`s named `SRC1_VALUE`, `SRC2_VALUE`, and `IMM`, and `TOGGLE`s named `IS_R`, `F0`, `F1`, `F2`, and `I30`, in a column on the left. On the right, `32-BIT NUMBER SCREEN`s named `OUT` and `SUM`.
-2. The second operand: a `MUX2X32` with `IMM` on `I0`, `SRC2_VALUE` on `I1`, and `IS_R` on `S`. Its `OUT` is `B` below.
-3. An `ADD32` with `SRC1_VALUE` on `A` and `B` on `B`. Its `SUM` also goes into the `SUM` screen.
-4. A `SUB32` with `SRC1_VALUE` on `A`, `B` on `B`, and nothing on `BI`. Its `BO` is `LTU`.
+2. The second operand: a `MUX2X32` with `IMM` on `I0`, `SRC2_VALUE` on `I1`, and `IS_R` on `S`. Its `OUT` is `b` below.
+3. An `ADD32` with `SRC1_VALUE` on `A` and `b` on `B`. Its `SUM` also goes into the `SUM` screen.
+4. A `SUB32` with `SRC1_VALUE` on `A`, `b` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
 5. An `AND` on `IS_R` and `I30`, and a `MUX2X32` with the `ADD32`'s `SUM` on `I0`, the `SUB32`'s `DIF` on `I1`, and the `AND` on `S`. This is the result for `funct3` `000`.
-6. A `SHL32` with `SRC1_VALUE` on `A` and `B` on `B`, and a `SHR32` with the same and `I30` on `ARITH`.
-7. The comparisons: a `B31` on each of `SRC1_VALUE` and `B`, an `XOR` on the two, and an `XOR` on that and `LTU`, which is `LT`. A `MUX2` with `LT` on `I0`, `LTU` on `I1`, and `F0` on `S`. Then a `32-BIT SPLITTER`, flipped, at `PINS OF 1`, with the `MUX2`'s `OUT` on bit 0 (`1`) and nothing on the rest.
-8. An `XOR32`, an `OR32`, and an `AND32`, each with `SRC1_VALUE` on `A` and `B` on `B`.
+6. A `SHL32` with `SRC1_VALUE` on `A` and `b` on `B`, and a `SHR32` with the same and `I30` on `ARITH`.
+7. The comparisons: a `B31` on each of `SRC1_VALUE` and `b`, an `XOR` on the two, and an `XOR` on that and `ltu`, which is `lt`. A `MUX2` with `lt` on `I0`, `ltu` on `I1`, and `F0` on `S`. Then a `32-BIT SPLITTER`, flipped, at `PINS OF 1`, with the `MUX2`'s `OUT` on bit 0 (`1`) and nothing on the rest.
+8. An `XOR32`, an `OR32`, and an `AND32`, each with `SRC1_VALUE` on `A` and `b` on `B`.
 9. A `MUX4X32` with the `000` result on `I0`, the `SHL32` on `I1`, and the joiner from step 7 on both `I2` and `I3`. `F0` on `S0`, `F1` on `S1`.
 10. A second `MUX4X32` with the `XOR32` on `I0`, the `SHR32` on `I1`, the `OR32` on `I2`, and the `AND32` on `I3`. `F0` on `S0`, `F1` on `S1`.
 11. A `MUX2X32` with the first `MUX4X32` on `I0`, the second on `I1`, and `F2` on `S`, into `OUT`.
 
-Each row is one instruction from the test program, or close to one. `SUM` is `SRC1_VALUE` plus `B` whatever the instruction; the next chapters use it.
+Each row is one instruction from the test program, or close to one. `SUM` is `SRC1_VALUE` plus `b` whatever the instruction; the next chapters use it.
 
 | `SRC1_VALUE` | `SRC2_VALUE` | `IMM` | `IS_R` | `F0` | `F1` | `F2` | `I30` | `OUT` | `SUM` | |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -156,7 +156,7 @@ The ALU's `OUT` is the result for every R-type and I-type instruction. Four othe
 
 Both adders are already in the `PC` loop, so they get tags.
 
-1. Delete the `SUBSET_ALU` and its tags.
+1. Delete the `ALU_ADD` and its tags.
 2. In the `PC` loop, a `32-BIT TAG` named `PC_PLUS4` on the first `ADD32`'s `SUM`, and one named `BR_TGT_PC` on the branch adder's `SUM`. Their wires to the muxes stay.
 3. An `ALU` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_R`, `F0`, `F1`, `F2`, and `I30` tags on its inputs. Its `SUM` goes to a `32-BIT TAG` named `ALU_SUM`, for the next two chapters.
 4. Three `MUX2X32`s in a row, each one's `OUT` on the next one's `I0`:

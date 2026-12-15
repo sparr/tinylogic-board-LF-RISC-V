@@ -79,7 +79,7 @@ Make the chip `MUX2X8`, then clear the bench.
 ## `MUX2X32`
 
 1. Two `32-BIT NUMBER DIAL`s named `I0` and `I1` and a `TOGGLE` named `S` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
-2. A `32-BIT SPLITTER` on each of `I0` and `I1`, into four bytes, the low byte at the top, and one joining four bytes into `OUT`.
+2. A `32-BIT SPLITTER` on each of `I0` and `I1`, into four bytes, and one joining four bytes into `OUT`.
 3. Four `MUX2X8`s, one per byte, with `S` on every one.
 
 | I0 | I1 | S | OUT |
@@ -107,9 +107,9 @@ This is an **encoded** select. Some designs use a **one-hot** select instead, wi
 ### `MUX4X32`
 
 1. Four `32-BIT NUMBER DIAL`s named `I0`, `I1`, `I2`, and `I3`, and two `TOGGLE`s named `S0` and `S1`, in a column on the left. A `32-BIT NUMBER SCREEN` named `OUT` on the right.
-2. A `MUX2X32` with `I0`, `I1`, and `S0`. Its output is `I01`.
-3. A second `MUX2X32` with `I2`, `I3`, and `S0`. Its output is `I23`.
-4. A third `MUX2X32` with `I01` on its `I0`, `I23` on its `I1`, and `S1` on its `S`, into `OUT`.
+2. A `MUX2X32` with `I0`, `I1`, and `S0`. Its output is `i01`.
+3. A second `MUX2X32` with `I2`, `I3`, and `S0`. Its output is `i23`.
+4. A third `MUX2X32` with `i01` on its `I0`, `i23` on its `I1`, and `S1` on its `S`, into `OUT`.
 
 Set the dials to `11111111`, `22222222`, `44444444`, and `88888888`, and check that each of the four settings of `S1` and `S0` shows the input in the table above.
 

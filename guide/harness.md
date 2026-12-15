@@ -60,7 +60,7 @@ Leave plenty of space between parts. Each chapter adds to the board, and the bra
 
 The course's instruction memory is a library macro, `READONLY_MEM`, that the program "is magically populated into". The game has a part that does the same: a `ROM`. Its pins are marked `A` and `Q` on the part; hover over one to see its full name, `ADDRESS` or `DATA OUT`. Its `DATA OUT` shows the word at `ADDRESS` right away, with no clock, and nothing on the board can write to it. Its contents come from its card, where the game's own assembler turns a RISC-V program into the numbers the CPU will read.
 
-1. Place a `ROM 64KX32`.
+1. Place a `ROM 64KX32` named `IMEM`, the course's name for it. A memory's name is set on its card like any other, but isn't drawn on the part.
 2. On its card, set `WORDS` to 256, and leave `BITS` at 32. That is 1 KB, room for 256 instructions, which is more than any program in the course needs. Its `ADDRESS` is now 8 bits wide.
 3. On its card, press `EDIT MEMORY`. The editor opens on the `HEX` tab. Click `ASM` at the top, or press `Ctrl+Tab`.
 4. The box next to the tabs says which instruction set you are writing in. Click it and pick `RISC-V RV32IM`.

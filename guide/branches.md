@@ -89,17 +89,17 @@ Make the chip `B31`, then clear the bench.
 
 ![The course's branch-taken logic: each branch instruction's condition, selected by the decode](images/taken_br.png)
 
-The course picks the condition with a chain of `? :`, as it did for the ALU, with 0 for anything that isn't a branch. Only one `IS_` signal is 1 at a time, so the chain is the same as an `OR` of six `AND`s: `AND(IS_BEQ, EQ)`, `AND(IS_BNE, NOT(EQ))`, and so on. The branches come in opposite pairs, and an `AOI22` does one pair: it is 0 when either of its `AND`s is 1. A `NAND3` of the three `AOI22`s is then 1 when any pair's condition is true.
+The course picks the condition with a chain of `? :`, as it did for the ALU, with 0 for anything that isn't a branch. Only one `IS_` signal is 1 at a time, so the chain is the same as an `OR` of six `AND`s: `AND(IS_BEQ, eq)`, `AND(IS_BNE, NOT(eq))`, and so on. The branches come in opposite pairs, and an `AOI22` does one pair: it is 0 when either of its `AND`s is 1. A `NAND3` of the three `AOI22`s is then 1 when any pair's condition is true.
 
 1. Place `32-BIT NUMBER DIAL`s named `SRC1_VALUE` and `SRC2_VALUE`, and `TOGGLE`s named `IS_BEQ`, `IS_BNE`, `IS_BLT`, `IS_BGE`, `IS_BLTU`, and `IS_BGEU`, in a column on the left. On the right, a `BIT LIGHT` named `TAKEN_BR`.
-2. A `SUB32` with `SRC1_VALUE` on `A`, `SRC2_VALUE` on `B`, and nothing on `BI`. Its `BO` is `LTU`.
-3. A `ZERO32` on the `SUB32`'s `DIF`. Its `Z` is `EQ`.
-4. A `B31` on each of `SRC1_VALUE` and `SRC2_VALUE`. An `XOR` on the two `B31`s is 1 when the signs differ, and an `XOR` on that and `LTU` is `LT`.
-5. Three `NOT`s, on `EQ`, `LT`, and `LTU`.
+2. A `SUB32` with `SRC1_VALUE` on `A`, `SRC2_VALUE` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
+3. A `ZERO32` on the `SUB32`'s `DIF`. Its `Z` is `eq`.
+4. A `B31` on each of `SRC1_VALUE` and `SRC2_VALUE`. An `XOR` on the two `B31`s is 1 when the signs differ, and an `XOR` on that and `ltu` is `lt`.
+5. Three `NOT`s, on `eq`, `lt`, and `ltu`.
 6. Three `AOI22`s:
-   - `IS_BEQ` and `EQ` on `A` and `B`, `IS_BNE` and `NOT(EQ)` on `C` and `D`.
-   - `IS_BLT` and `LT` on `A` and `B`, `IS_BGE` and `NOT(LT)` on `C` and `D`.
-   - `IS_BLTU` and `LTU` on `A` and `B`, `IS_BGEU` and `NOT(LTU)` on `C` and `D`.
+   - `IS_BEQ` and `eq` on `A` and `B`, `IS_BNE` and `NOT(eq)` on `C` and `D`.
+   - `IS_BLT` and `lt` on `A` and `B`, `IS_BGE` and `NOT(lt)` on `C` and `D`.
+   - `IS_BLTU` and `ltu` on `A` and `B`, `IS_BGEU` and `NOT(ltu)` on `C` and `D`.
 7. A `NAND3` on the three `AOI22`s, into `TAKEN_BR`.
 
 Test each pair of values with each branch toggle on in turn. Each column is `TAKEN_BR` with that one toggle on; with none on, it is always 0.

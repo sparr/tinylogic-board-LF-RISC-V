@@ -50,7 +50,7 @@ Clear the bench.
 ### `AND32`, `OR32`, and `XOR32`
 
 1. Two `32-BIT NUMBER DIAL`s named `A` and `B` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
-2. A `32-BIT SPLITTER` on each of `A` and `B`, into four bytes, the low byte at the top, and one joining four bytes into `OUT`.
+2. A `32-BIT SPLITTER` on each of `A` and `B`, into four bytes, and one joining four bytes into `OUT`.
 3. Four `AND8`s, one per byte. Make the chip `AND32`.
 4. Replace the `AND8`s with `OR8`s. Make the chip `OR32`.
 5. Replace the `OR8`s with `XOR8`s. Make the chip `XOR32`.
@@ -80,6 +80,8 @@ The course's [Calculator Stimulus](https://github.com/stevehoover/LF-Building-a-
 | `FFFFFFE9` | `FFFFFFF4` | `FFFFFFDD` | `FFFFFFF5` | `FFFFFFE0` | `0000001D` |
 
 In signed decimal, the rows are 27 and 6, 7 and 25, -18 and 29, and -23 and -12. A negative number goes into a dial in its two's complement form, e.g. -18 is `FFFFFFEE`. The second row subtracts a bigger number from a smaller one, and the result wraps around to `FFFFFFEE`, which is -18. The last two rows add and subtract negative numbers with the same adder and subtractor: -18 + 29 is 11, -18 - 29 is -47 (`FFFFFFD1`), -23 + -12 is -35 (`FFFFFFDD`), and -23 - -12 is -11 (`FFFFFFF5`). The course points out the same "underflow" in its [Calculator Stimulus](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator-stimulus) lab.
+
+A number screen or dial can show signed values: set `SHOWS` to `+/-` on its card, and `FFFFFFEE` shows as -18. It shows them in decimal only, so this guide sticks to hex.
 
 The course's [Visual Debug](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-visual-debug) lab adds a picture of a calculator so you can see the values. On the bench, you can put a `32-BIT NUMBER SCREEN` on each of the four results while you test, to see them all at once. Delete them before making the chip, or they become outputs of it.
 

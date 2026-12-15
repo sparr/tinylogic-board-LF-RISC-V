@@ -171,7 +171,7 @@ The rest do something other than one of those eight operations, and each needs i
 
 Stores need no new signal: `IS_S` from `INSTR_TYPE` is every store. `IS_LOAD` ignores `funct3`, as the course's `$is_load` does: this CPU, like the course's, treats every load as a whole-word load, and every store as a whole-word store.
 
-The `IS_ADDI` and `IS_ADD` from `DECODE` are no longer needed once the next chapter's ALU replaces `SUBSET_ALU`. The six branch signals still are.
+The `IS_ADDI` and `IS_ADD` from `DECODE` are no longer needed once the next chapter's ALU replaces `ALU_ADD`. The six branch signals still are.
 
 ## `FUNCT`
 
@@ -199,7 +199,7 @@ Built like `DECODE`, with the patterns from the table above. You can start from 
 
 1. Place a `32-BIT NUMBER DIAL` named `INSTR` on the left, and `BIT LIGHT`s named `IS_LOAD`, `IS_LUI`, `IS_AUIPC`, `IS_JAL`, and `IS_JALR` in a column on the right.
 2. A `DEC_BITS` with `INSTR` on its `INSTR`.
-3. Five `MATCH16`s, each with `DEC_BITS` on its `A` and fixed `16-BIT NUMBER DIAL`s on its `P` and `M` from the table, into its light.
+3. Five `MATCH16`s, each with `DEC_BITS` on its `A` and fixed `16-BIT NUMBER DIAL`s named `P` and `M` on its `P` and `M`, set from the table, into its light.
 
 | `INSTR` | Lit | |
 |---|---|---|
@@ -222,4 +222,4 @@ Make the chip `DECODE_REST`, then clear the bench.
 
 Start the program over (`RST` on, step twice, `RST` off) and step through it, watching the new lights. `IS_LUI` lights at `7C`, `IS_AUIPC` at `A4` and `B4`, `IS_JAL` at `B0` and `E4`, `IS_JALR` at `C0`, `IS_S` at `CC`, and `IS_LOAD` at `D0`.
 
-Most of the results are wrong for now, since `SUBSET_ALU` knows only `addi` and `add`. And the `PC` doesn't stop at `done`: the jump isn't built yet, so it carries on past the end of the program. The next chapter builds the rest of the ALU.
+Most of the results are wrong for now, since `ALU_ADD` knows only `addi` and `add`. And the `PC` doesn't stop at `done`: the jump isn't built yet, so it carries on past the end of the program. The next chapter builds the rest of the ALU.

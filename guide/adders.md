@@ -1,6 +1,6 @@
 # Adders
 
-The course's next labs ([Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates) (the full adder), [Arithmetic operators](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-arithmetic-operators)) add numbers together. In TL-Verilog that means just typing `+`, e.g. `$sum[31:0] = $val1 + $val2`, then the tool builds the circuit for you. In Tiny Logic you build the circuit. You'll start with a circuit that adds two single bits, then one that adds three, then eight of those to add two 8-bit numbers, then four of those for 32 bits. Subtraction comes at the end, using the same chip with modified inputs.
+Two of the course's labs, [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates) (the full adder) and [Arithmetic operators](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-arithmetic-operators), add numbers together. In TL-Verilog that means just typing `+`, e.g. `$sum[31:0] = $val1 + $val2`, and the tool builds the circuit for you. In Tiny Logic you build the circuit. You'll start with a circuit that adds two single bits, then one that adds three, then eight of those to add two 8-bit numbers, then four of those for 32 bits. Subtraction comes at the end, using the same chip with modified inputs.
 
 | Chip | Function | Built from |
 |---|---|---|
@@ -93,16 +93,16 @@ The course names its signals `$in1`, `$in2`, `$carry_in`, `$out`, and `$carry_ou
                              +---------+
 CI ------------------------->| A   SUM |-----------------------> SUM
         +---------+          | ADDHALF |           +------+
-A  ---->| A   SUM |-- XOR -->| B    CO |-- AND1 -->| A    |
+A  ---->| A   SUM |-- xor -->| B    CO |-- and1 -->| A    |
         | ADDHALF |          +---------+           |  OR  |----> CO
-B  ---->| B    CO |-- AND2 ----------------------->| B    |
+B  ---->| B    CO |-- and2 ----------------------->| B    |
         +---------+                                +------+
 ```
 
 1. Place toggles `CI`, `A`, and `B` in a column on the left, and two `BIT LIGHT`s on the right named `SUM` and `CO`.
-2. An `ADDHALF` with `A` and `B` on its inputs. Its `SUM` is the course's `XOR`, and its `CO` is the course's `AND2`.
-3. A second `ADDHALF` with `CI` on its `A` and `XOR` on its `B`. Addition does not care which input is which, and this order keeps every wire straight. Its `SUM` is the `SUM` output, and its `CO` is the course's `AND1`.
-4. An `OR` from `AND1` and `AND2` to output `CO`.
+2. An `ADDHALF` with `A` and `B` on its inputs. Its `SUM` is the course's `xor`, and its `CO` is the course's `and2`.
+3. A second `ADDHALF` with `CI` on its `A` and `xor` on its `B`. Addition does not care which input is which, and this order keeps every wire straight. Its `SUM` is the `SUM` output, and its `CO` is the course's `and1`.
+4. An `OR` from `and1` and `and2` to output `CO`.
 
 Try all eight input combinations against the full table above.
 
@@ -149,9 +149,11 @@ New parts in this chapter:
 After placing the dial and screen parts you should click each one to open its card, then change its view to `HEX` to match the values you will see later in the guide.
 
 1. Place a `TOGGLE` named `CI` and two `8-BIT NUMBER DIAL`s named `A` and `B`, in a column on the left. On the right, an `8-BIT NUMBER SCREEN` named `SUM` and a `BIT LIGHT` named `CO`.
-2. An `8-BIT SPLITTER` on each of `A` and `B`, splitting it into eight bits, and one joining eight bits into `SUM`. You might want to click the "joiner" and use `FLIP F` on its card to better line up with the output.
+2. An `8-BIT SPLITTER` on each of `A` and `B`, splitting it into eight bits, and one joining eight bits into `SUM`. You might want to click the "joiner" to open its card and click `FLIP F`, so its pins face the output.
 3. Eight `ADD1`s in a column, for bits 0 to 7. `ADD1` number n takes bit n of `A` on its `A`, bit n of `B` on its `B`, and its `SUM` goes to bit n of the `SUM` splitter.
 4. The carry chain: `CI` into the `CI` of bit 0. The `CO` of each `ADD1` into the `CI` of the one below it. The `CO` of bit 7 into the `CO` output.
+
+**Tags instead of wires.** The wires from the two splitters to the `ADD1`s cross each other, and later chips have dozens of wires running between splitter pins. A `TAG` joins every tag with the same name on the same board as if by a wire, so instead of a wire you can put a tag on each end, such as a tag named `A0` on bit 0 of `A`'s splitter and another on the top `ADD1`'s `A`. Its card's `WIRES` row sets its width, from 1 to 64 bits. A row of tags is much easier to read than a tangle of wires, but tags take longer to place and name, and a mistyped name connects nothing, with no warning. Tags inside a chip stay inside it. The steps in this guide say what connects to what, so they work with wires or with tags.
 
 Check these sums:
 
@@ -175,7 +177,7 @@ Make the chip `ADD8`, then clear the bench.
 The same again, one level up: four `ADD8`s, each adding one byte.
 
 1. Place a `TOGGLE` named `CI` and two `32-BIT NUMBER DIAL`s named `A` and `B` on the left, and a `32-BIT NUMBER SCREEN` named `SUM` and a `BIT LIGHT` named `CO` on the right.
-2. A `32-BIT SPLITTER` on each of `A` and `B`, splitting it into four bytes, and one joining four bytes into `SUM`.
+2. A `32-BIT SPLITTER` on each of `A` and `B`, splitting it into four bytes, the low byte at the top, and one joining four bytes into `SUM`.
 3. Four `ADD8`s in a column. Each takes one byte of `A` and of `B`, and its `SUM` goes to its byte of the `SUM` splitter.
 4. The carry chain, as before: `CI` into the top `ADD8`'s `CI`, each `CO` into the next one's `CI`, and the bottom one's `CO` into the `CO` output.
 

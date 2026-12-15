@@ -8,6 +8,7 @@ Everything built so far is **combinational**. The outputs have only depended on 
 | `DFF` | `Q` takes the value of `D` at each rising edge of `CLK`, and holds it until the next | three `SRLATCH`s and an `AND` |
 | `REG8` | eight `DFF`s sharing one `CLK`: an 8-bit register | eight `DFF`s |
 | `REG32` | a 32-bit register | four `REG8`s |
+| `FIBONACCI` | counts the Fibonacci sequence on its own `CLOCK`, starting again from 1 while `RST` is on | two `REG32`s, an `ADD32`, and a `MUX2X32` |
 
 ## The clock
 
@@ -118,7 +119,7 @@ Make the chip `REG8`, then clear the bench.
 ### `REG32`
 
 1. A `32-BIT NUMBER DIAL` named `D` and a `TOGGLE` named `CLK` on the left, and a `32-BIT NUMBER SCREEN` named `Q` on the right.
-2. A `32-BIT SPLITTER` on `D`, into four bytes, the low byte at the top, and one joining four bytes into `Q`.
+2. A `32-BIT SPLITTER` on `D`, into four bytes, and one joining four bytes into `Q`.
 3. Four `REG8`s, one per byte, all with `CLK` on their `CLK`.
 
 | Do | Q |
@@ -145,7 +146,7 @@ The course's [first sequential example](https://github.com/stevehoover/LF-Buildi
 
 `$num[31:0] = $reset ? 1 : (>>1$num + >>2$num);`
 
-1. Place a `CLOCK`, a `TOGGLE` named `RST`, and a `32-BIT NUMBER DIAL` set to `1` on the left. Change it to `FIXED` on its card. On the right, a `32-BIT NUMBER SCREEN` named `NUM`.
+1. Place a `CLOCK`, a `TOGGLE` named `RST`, and a `32-BIT NUMBER DIAL` named `1`, set to `1`, on the left. Change it to `FIXED` on its card. On the right, a `32-BIT NUMBER SCREEN` named `NUM`.
 2. A `REG32` with the clock on its `CLK`. Its `Q` is the course's `>>1$num`.
 3. A second `REG32`, with the first one's `Q` on its `D`, and the clock on its `CLK`. Its `Q` is the course's `>>2$num`.
 4. An `ADD32` with the two registers' `Q`s on its `A` and `B`.
@@ -171,7 +172,7 @@ The screen shows hexadecimal: `D` is 13, `15` is 21, `22` is 34. Click the clock
 
 Click `PLAY` in the clock card and `NUM` will count up the Fibonacci numbers all the way to the 32-bit limit, at which point the addition will overflow. It will keep adding, but only showing the bottom 32 bits of each number.
 
-A small challenge at this point would be to figure out how to get it to reset to 1+1 when it overflows. Hints: you need another `MUX2X32`, an `OR` gate, and new connections to `1`, `CO`, and `RST`.
+A small challenge at this point would be to figure out how to get it to reset to 1+1 when it overflows. Hints: you need another `MUX2X32`, an `OR` gate, and new connections to `1`, the `ADD32`'s `CO`, and `RST`.
 
 Make the chip `FIBONACCI`. The guide doesn't use this again, but you can revisit to improve or examine it later.
 

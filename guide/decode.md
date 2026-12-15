@@ -182,7 +182,7 @@ The type comes from `opcode` bits 6 to 2; bits 1 and 0 are always `11`. Some typ
 
 1. Place a `32-BIT NUMBER DIAL` named `INSTR` on the left, and `BIT LIGHT`s named `IS_R`, `IS_I`, `IS_S`, `IS_B`, `IS_U`, and `IS_J` in a column on the right.
 2. A `DEC_BITS` with `INSTR` on its `INSTR`.
-3. Ten `MATCH16`s, each with `DEC_BITS` on its `A`, and `16-BIT NUMBER DIAL`s on its `P` and `M`, set to its values from the table and to **fixed** on their cards. A fixed dial stays inside the chip as a constant, the way the fixed `1` toggle did.
+3. Ten `MATCH16`s, each with `DEC_BITS` on its `A`, and `16-BIT NUMBER DIAL`s named `P` and `M` on its `P` and `M`, set to its values from the table and to **fixed** on their cards. A fixed dial stays inside the chip as a constant, the way the fixed `1` dial did in `FIBONACCI`.
 4. An `OR3` on the three R-type `MATCH16`s, into `IS_R`, and one on the three I-type ones, into `IS_I`.
 5. The other four `MATCH16`s straight into `IS_S`, `IS_B`, `IS_U`, and `IS_J`.
 
@@ -231,7 +231,7 @@ Then a chain of five `MUX2X32`s picks one. Only one type is ever 1, so the order
 1. Place a `32-BIT NUMBER DIAL` named `INSTR` on the left, and a `32-BIT NUMBER SCREEN` named `IMM` on the right.
 2. An `INSTR_TYPE` with `INSTR` on its `INSTR`.
 3. A `32-BIT SPLITTER` on `INSTR`, set to `PINS OF 1`.
-4. The sign byte: a `MUX2X8` with nothing on `I0`, an `8-BIT NUMBER DIAL` set to `FF` and fixed on `I1`, and `INSTR` bit 31 on `S`.
+4. The sign byte: a `MUX2X8` with nothing on `I0`, an `8-BIT NUMBER DIAL` named `-1`, set to `FF` and fixed, on `I1`, and `INSTR` bit 31 on `S`.
 5. For each format, a `32-BIT SPLITTER` flipped and left at `PINS OF 8`, with its bytes wired as the table shows, using flipped `8-BIT SPLITTER`s for the bytes made of single bits.
 6. Five `MUX2X32`s in a column, in the table's order. The top one has nothing on `I0`, the I-type immediate on `I1`, and `IS_I` on `S`. Each one below takes the `OUT` of the one above on `I0`; on `I1` and `S` they take the S and `IS_S`, B and `IS_B`, U and `IS_U`, and J and `IS_J`. The bottom one's `OUT` goes into `IMM`.
 
@@ -246,6 +246,8 @@ Then a chain of five `MUX2X32`s picks one. Only one type is ever 1, so the order
 | `FFC12303` | `FFFFFFFC` | `lw x6, -4(x2)` |
 | `123450B7` | `12345000` | `lui x1, 0x12345` |
 | `FF1FF0EF` | `FFFFFFF0` | `jal x1, -16` |
+
+**A shortcut for the sign.** A joiner doesn't have to split into pieces of one size. A flipped `16-BIT SPLITTER` at `PINS OF 8`, with the sign byte on both pins, makes a 16-bit **sign word**. The I, S, and B formats' joiners can then be set to `PINS OF 16`: the sign word on the high half, and a flipped `16-BIT SPLITTER` at `PINS OF 1` on the low half, with the instruction bits and bit 31 wired as the table shows. That is two joiners per format instead of four. Tags such as `SIGN_WORD` and `INSTR31` save running bit 31 and the sign word to every format.
 
 A branch's offset is in bytes and always even, so the B and J formats don't store bit 0: it is always 0. That lets a branch reach twice as far.
 
@@ -278,7 +280,7 @@ You can skip most of the following steps to build this chip by starting with a c
 
 1. Place a `32-BIT NUMBER DIAL` named `INSTR` on the left, and `BIT LIGHT`s named `IS_ADDI`, `IS_ADD`, `IS_BEQ`, `IS_BNE`, `IS_BLT`, `IS_BGE`, `IS_BLTU`, and `IS_BGEU` in a column on the right.
 2. A `DEC_BITS` with `INSTR` on its `INSTR`.
-3. Eight `MATCH16`s, each with `DEC_BITS` on its `A` and fixed `16-BIT NUMBER DIAL`s on its `P` and `M` from the table, into its light.
+3. Eight `MATCH16`s, each with `DEC_BITS` on its `A` and fixed `16-BIT NUMBER DIAL`s named `P` and `M` on its `P` and `M`, set from the table, into its light.
 
 | `INSTR` | Lit | |
 |---|---|---|
