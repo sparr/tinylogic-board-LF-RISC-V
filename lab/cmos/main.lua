@@ -1,6 +1,6 @@
 -- CMOS gate test (../../PLAN.md, next steps). Results go to the store: "log" (failures), "res".
 -- 1. Pin names of the MOSFETs. 2. CMOS NOT, NAND, NOR, NAND3 built loose, truth tables.
--- 3. Chips CNOT, CNAND, CNAND3; EDFF from them on a clock, stepped, PATH card photographed ("shot").
+-- 3. Chips CNOT, CNAND, CNAND3; DFF from them on a clock, stepped, PATH card photographed ("shot").
 -- 4. Tag scope: a chip with an internal tag pair ZZ, and a ZZ pair on the board.
 -- Run with a TL_RUN_HOOK that names chips and photographs the clock card (not in this repository).
 local function wait(n) for _ = 1, n do coroutine.yield() end end
@@ -107,8 +107,8 @@ local function make(name, ids)
 end
 local function shot(name) tl.camera.go(10, 8, 1); secs(0.5); save(); tl.store.set("shot", name); secs(6) end
 
--- Suite 2 (config {"suite": 2}, on the project suite 1 saved, which has CNAND and CNAND3): the EDFF made
--- into a chip CEDFF, benched on the clock. D changes before rising and before falling edges.
+-- Suite 2 (config {"suite": 2}, on the project suite 1 saved, which has CNAND and CNAND3): the DFF made
+-- into a chip CDFF, benched on the clock. D changes before rising and before falling edges.
 local function suite2()
     wait(30); tl.board.clear(); wait(2)
     local d = place("toggle", 0, 0); local c = place("toggle", 0, 4); label(d, "D"); label(c, "CLK")
@@ -118,11 +118,11 @@ local function suite2()
     wire(n4, 2, n1, 0); wire(n2, 2, n1, 1); wire(n1, 2, n2, 0); wire(c, 0, n2, 1)
     wire(n2, 2, n3, 0); wire(c, 0, n3, 1); wire(n4, 2, n3, 2); wire(n3, 3, n4, 0); wire(d, 0, n4, 1)
     wire(n2, 2, q, 0); wire(nq, 2, q, 1); wire(q, 2, nq, 0); wire(n3, 3, nq, 1); wire(q, 2, l, 0)
-    make("CEDFF", {d, c, n1, n2, n3, n4, q, nq, l})
+    make("CDFF", {d, c, n1, n2, n3, n4, q, nq, l})
     tl.board.clear(); wait(2)
     local clk = place("clock", 0, 14); tl.sim.clock("pause", clk); secs(0.3)
     local dt = place("toggle", 0, 0)
-    local f = place("CEDFF", 10, 0); wire(dt, 0, f, 0); wire(clk, 0, f, 1)
+    local f = place("CDFF", 10, 0); wire(dt, 0, f, 0); wire(clk, 0, f, 1)
     local o = place("bit light", 20, 0); wire(f, 2, o, 0)
     local rows = {}
     -- the clock starts low: odd steps are rising edges, even steps falling
@@ -151,7 +151,7 @@ local co = coroutine.create(function()
     _, a, l = g_nor(70, 20); tt("NOR", a, l)
     _, a, l = g_nand(0, 60, 3); tt("NAND3", a, l)
     res.map_gates = tl.call("map", {}); save()
-    -- 3. chips, then the EDFF from them
+    -- 3. chips, then the DFF from them
     tl.board.clear(); wait(2); make("CNOT", (g_not(0, 20)))
     tl.board.clear(); wait(2); make("CNAND", (g_nand(0, 20, 2)))
     tl.board.clear(); wait(2); make("CNAND3", (g_nand(0, 20, 3)))

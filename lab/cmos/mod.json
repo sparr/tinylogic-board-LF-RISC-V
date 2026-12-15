@@ -1,1 +1,1 @@
-{"id": "lf-cmos", "name": "lf cmos", "author": "", "version": "0.1", "description": "CMOS gate chips, an EDFF from them, and tag scope across a chip.", "enabled": true}
+{"id": "lf-cmos", "name": "lf cmos", "author": "", "version": "0.1", "description": "CMOS gate chips, a DFF from them, and tag scope across a chip.", "enabled": true}

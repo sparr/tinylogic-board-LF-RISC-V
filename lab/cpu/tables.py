@@ -42,47 +42,52 @@ def g_wr_en(rd, t):
     rdv = int(t["IS_R"] or t["IS_I"] or t["IS_U"] or t["IS_J"]); nz = int(any((rd >> i) & 1 for i in range(5)))
     return rdv & nz
 
-random.seed(1)
-for _ in range(20000):
-    a, p, m = (random.getrandbits(8) for _ in range(3))
-    assert g_match8(a, p, m) == int(((a ^ p) & m) == 0)
-    a16 = random.getrandbits(16); pm = random.getrandbits(32)
-    if random.random() < .3: pm = (pm & 0xFFFF0000) | (a16 ^ (random.getrandbits(16) & ~(pm >> 16) & 0xFFFF))
-    assert g_match16(a16, pm) == match16(a16, pm)
-    v = random.getrandbits(32) if random.random() < .7 else (1 << random.randrange(32)) * random.getrandbits(1)
-    assert g_zero32(v) == int(v == 0)
-    s1 = random.getrandbits(32); s2 = s1 if random.random() < .2 else random.getrandbits(32)
-    kind = random.choice(list(INSTR_PM)); d = {k: int(k == kind) for k in INSTR_PM}
-    assert g_taken(s1, s2, d) == taken_br(s1, s2, d)
-for t, w in ALL:
-    assert g_wr_en(fields(w)["RD"], instr_type(w)) == wr_en(w)
-print("gate-level designs agree with the model")
+def main():
+    random.seed(1)
+    for _ in range(20000):
+        a, p, m = (random.getrandbits(8) for _ in range(3))
+        assert g_match8(a, p, m) == int(((a ^ p) & m) == 0)
+        a16 = random.getrandbits(16); pm = random.getrandbits(32)
+        if random.random() < .3: pm = (pm & 0xFFFF0000) | (a16 ^ (random.getrandbits(16) & ~(pm >> 16) & 0xFFFF))
+        assert g_match16(a16, pm) == match16(a16, pm)
+        v = random.getrandbits(32) if random.random() < .7 else (1 << random.randrange(32)) * random.getrandbits(1)
+        assert g_zero32(v) == int(v == 0)
+        s1 = random.getrandbits(32); s2 = s1 if random.random() < .2 else random.getrandbits(32)
+        kind = random.choice(list(INSTR_PM)); d = {k: int(k == kind) for k in INSTR_PM}
+        assert g_taken(s1, s2, d) == taken_br(s1, s2, d)
+    for t, w in ALL:
+        assert g_wr_en(fields(w)["RD"], instr_type(w)) == wr_en(w)
+    print("gate-level designs agree with the model")
 
-print("\nWORDADDR")
-for a in [0, 4, 0x1C, 7, 0x3FC, 0x400, 0xFFFFFFFF]: print(f"| {H(a)} | {H(wordaddr(a),2)} |")
+    print("\nWORDADDR")
+    for a in [0, 4, 0x1C, 7, 0x3FC, 0x400, 0xFFFFFFFF]: print(f"| {H(a)} | {H(wordaddr(a),2)} |")
 
-print("\nMATCH8 (A, P, M, OUT)")
-for a, p, m in [(0x13, 0x13, 0xFF), (0x33, 0x13, 0xFF), (0x33, 0x13, 0xDF), (0xA5, 0x00, 0x00), (0xA5, 0x5A, 0x01), (0xA5, 0x5A, 0xF0), (0xFF, 0xFE, 0x7F)]:
-    print(f"| {H(a,2)} | {H(p,2)} | {H(m,2)} | {match8 if False else int(((a^p)&m)==0)} |")
+    print("\nMATCH8 (A, P, M, OUT)")
+    for a, p, m in [(0x13, 0x13, 0xFF), (0x33, 0x13, 0xFF), (0x33, 0x13, 0xDF), (0xA5, 0x00, 0x00), (0xA5, 0x5A, 0x01), (0xA5, 0x5A, 0xF0), (0xFF, 0xFE, 0x7F)]:
+        print(f"| {H(a,2)} | {H(p,2)} | {H(m,2)} | {match8 if False else int(((a^p)&m)==0)} |")
 
-print("\nMATCH16 (A, PM, OUT)")
-for a, pm in [(0x0013, 0x03FF0013), (0x0413, 0x03FF0013), (0x0413, 0x07FF0013), (0x0033, 0x07FF0033), (0x0433, 0x07FF0033), (0x0663, 0x03FF0263), (0xFFFF, 0x00000000), (0x1234, 0xFFFF1234), (0x1234, 0xFFFF1235)]:
-    print(f"| {H(a,4)} | {H(pm)} | {match16(a, pm)} |")
+    print("\nMATCH16 (A, PM, OUT)")
+    for a, pm in [(0x0013, 0x03FF0013), (0x0413, 0x03FF0013), (0x0413, 0x07FF0013), (0x0033, 0x07FF0033), (0x0433, 0x07FF0033), (0x0663, 0x03FF0263), (0xFFFF, 0x00000000), (0x1234, 0xFFFF1234), (0x1234, 0xFFFF1235)]:
+        print(f"| {H(a,4)} | {H(pm)} | {match16(a, pm)} |")
 
-print("\nper instruction: INSTR, DEC_BITS, RD RS1 RS2, types, IMM, decode")
-for t, w in ALL:
-    f = fields(w); ty = "".join(k[3] for k, v in instr_type(w).items() if v)
-    dc = ",".join(k for k, v in decode(w).items() if v)
-    print(f"| `{t}` | {H(w)} | {H(dec_bits(w),4)} | {H(f['RD'],2)} | {H(f['RS1'],2)} | {H(f['RS2'],2)} | {ty} | {H(imm(w))} | {dc} | WR_EN={wr_en(w)}")
+    print("\nper instruction: INSTR, DEC_BITS, RD RS1 RS2, types, IMM, decode")
+    for t, w in ALL:
+        f = fields(w); ty = "".join(k[3] for k, v in instr_type(w).items() if v)
+        dc = ",".join(k for k, v in decode(w).items() if v)
+        print(f"| `{t}` | {H(w)} | {H(dec_bits(w),4)} | {H(f['RD'],2)} | {H(f['RS1'],2)} | {H(f['RS2'],2)} | {ty} | {H(imm(w))} | {dc} | WR_EN={wr_en(w)}")
 
-print("\nSUBSET_ALU (SRC1, SRC2, IMM, IS_ADDI, IS_ADD, RESULT)")
-for s1, s2, im, ai, ad in [(5, 7, 0x10, 1, 0), (5, 7, 0x10, 0, 1), (5, 7, 0x10, 0, 0), (0x2D, 0, 0xFFFFFFD4, 1, 0), (0xFFFFFFFF, 1, 0, 0, 1), (0x12345678, 0x11111111, 0xFFFFFFFF, 1, 0)]:
-    print(f"| {H(s1)} | {H(s2)} | {H(im)} | {ai} | {ad} | {H(alu1(s1, s2, im, ai, ad))} |")
+    print("\nSUBSET_ALU (SRC1, SRC2, IMM, IS_ADDI, IS_ADD, RESULT)")
+    for s1, s2, im, ai, ad in [(5, 7, 0x10, 1, 0), (5, 7, 0x10, 0, 1), (5, 7, 0x10, 0, 0), (0x2D, 0, 0xFFFFFFD4, 1, 0), (0xFFFFFFFF, 1, 0, 0, 1), (0x12345678, 0x11111111, 0xFFFFFFFF, 1, 0)]:
+        print(f"| {H(s1)} | {H(s2)} | {H(im)} | {ai} | {ad} | {H(alu1(s1, s2, im, ai, ad))} |")
 
-print("\nZERO32")
-for v in [0, 1, 0x80000000, 0x00010000, 0xFFFFFFFF]: print(f"| {H(v)} | {int(v==0)} |")
+    print("\nZERO32")
+    for v in [0, 1, 0x80000000, 0x00010000, 0xFFFFFFFF]: print(f"| {H(v)} | {int(v==0)} |")
 
-print("\nTAKEN_BR (SRC1, SRC2, then 6 columns BEQ BNE BLT BGE BLTU BGEU)")
-for s1, s2 in [(5, 5), (2, 0xA), (0xA, 2), (0xFFFFFFFF, 1), (1, 0xFFFFFFFF), (0x80000000, 0x7FFFFFFF)]:
-    row = [taken_br(s1, s2, {k: int(k == kk) for k in INSTR_PM}) for kk in ["IS_BEQ", "IS_BNE", "IS_BLT", "IS_BGE", "IS_BLTU", "IS_BGEU"]]
-    print(f"| {H(s1)} | {H(s2)} | " + " | ".join(map(str, row)) + " |")
+    print("\nTAKEN_BR (SRC1, SRC2, then 6 columns BEQ BNE BLT BGE BLTU BGEU)")
+    for s1, s2 in [(5, 5), (2, 0xA), (0xA, 2), (0xFFFFFFFF, 1), (1, 0xFFFFFFFF), (0x80000000, 0x7FFFFFFF)]:
+        row = [taken_br(s1, s2, {k: int(k == kk) for k in INSTR_PM}) for kk in ["IS_BEQ", "IS_BNE", "IS_BLT", "IS_BGE", "IS_BLTU", "IS_BGEU"]]
+        print(f"| {H(s1)} | {H(s2)} | " + " | ".join(map(str, row)) + " |")
+
+
+if __name__ == "__main__":
+    main()
