@@ -177,7 +177,7 @@ Proposed outline. Each chapter builds chips on a bench (toggles or number dials 
 **Part 4: using it** (beyond the course)
 
 16. **Peripherals.** Memory-mapped I/O on address bit 31 (a `B31`), so memory can grow without moving the devices; devices on bits 3 and 2, reached in one instruction as negative offsets from `x0`: `NUMBER_SCREEN` (a register on a number screen) and `IO_DIAL` at `FFFFFFF0` (`-16(x0)`), the text screen at `FFFFFFF4`, the keyboard's `READY` and key at `FFFFFFF8` and `FFFFFFFC`. A later decode of bits 31 to 28 as 16 regions can keep region `F` for I/O. A program prints `HI`, copies `IO_DIAL` to `NUMBER_SCREEN`, and echoes keys. The devices sit in two new areas, I/O inputs and I/O outputs, apart from the controls and the monitor; their logic is in an I/O area near `DMEM`.
-17. **Speed.** PATH FAST and why, the core at MAX running a counting loop on `NUMBER_SCREEN`, read from the clock card's `RIGHT NOW`, and what sets the speed. Result (2026-12-15): Sparr's finished core with the chapter 16 peripherals except the keyboard runs the counting loop at about 3.5 MHz.
+17. **Speed.** PATH FAST and why, the core at MAX running a counting loop on `NUMBER_SCREEN`, read from the clock card's `REALLY`, and what sets the speed. Result (2026-12-15): Sparr's finished core with the chapter 16 peripherals except the keyboard runs the counting loop at about 3.5 MHz.
 18. **Compiled programs.** Clang for `rv32i`, a linker script (code at 0, stack in `DMEM` at `10000`), `.word` lines for the `ASM` tab, and a Fibonacci printer that needs no data memory contents. The fuller toolchain is under "At the end" below.
 
 ## At the end (optional)

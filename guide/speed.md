@@ -20,7 +20,7 @@ One reason is different from the rest. Any `KEYBOARD` part on the board makes th
 
 ## Running at speed
 
-The `CLOCK`'s card sets its speed, and its `RIGHT NOW` box shows how many cycles a second it is really running. The fastest setting is `MAX`.
+The `CLOCK`'s card sets its speed. The fastest setting is `MAX`, and at `MAX` the card's `REALLY` box shows how many cycles a second the clock is actually running.
 
 The course's test program gets to `done` in 60 cycles, too soon to see anything happen at speed. This program counts forever instead, and shows the count on `NUMBER_SCREEN`:
 
@@ -42,7 +42,7 @@ loop:
 
 1. Write it in `IMEM`'s `ASM` tab, and set `NUMBER_SCREEN` to `DECIMAL`.
 2. Reset the program, set the clock to `MAX`, and click `PLAY`.
-3. Read `RIGHT NOW` on the clock's card.
+3. Read `REALLY` on the clock's card.
 
 Each instruction takes one cycle, so the cycles a second are also the instructions a second. The loop is three instructions, so `NUMBER_SCREEN` goes up by a third of that every second.
 
