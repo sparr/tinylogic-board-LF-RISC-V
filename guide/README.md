@@ -1,0 +1,42 @@
+# Building a RISC-V CPU Core, in Tiny Logic
+
+With this guide you will build a working 32-bit CPU in [Tiny Logic](https://whoismuzzy.itch.io/tinylogic), starting from single transistors. It is based on [Building a RISC-V CPU Core](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course) (LFD111x) by Steve Hoover of Redwood EDA, offered by the Linux Foundation and RISC-V International. The finished CPU runs real RISC-V programs that you write with the game's own assembler or compile outside the game.
+
+The course was written for Makerchip, which compiles a hardware description language (TL-Verilog) into gates. This guide keeps the course's order and its labs, and adds chapters that build the necessary low-level parts: logic gates, arithmetic circuits, multiplexers, flip-flops, and more. Where the course would just write `$sum = $a + $b`, you're going to build an adder and all of its sub-components first.
+
+You do not need the course to follow this guide, but it helps to read the matching part of it alongside: each chapter here links to the relevant course chapters.
+
+## Chapters
+
+1. [Setup](setup.md): the project, the `BENCH` chip you build everything temporary in, and conventions.
+
+Course [Chapter 2, Digital Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-2-digital-logic):
+
+2. [Gates](gates.md): Learn about CMOS transistors and build the fifteen gate chips that you will use to build everything else. Course labs: [Inverter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-inverter), [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates).
+3. [Adders](adders.md): Addition, starting with a half adder, then the full adder from the course, up to a 32-bit adder, and then subtraction. Course labs: [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates), [Arithmetic operators](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-arithmetic-operators).
+4. [Multiplexers](mux.md): Choose between inputs, from 1 to 32 bits wide. Course: [Multiplexers](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#multiplexers).
+5. [The calculator](calculator.md): Use the parts so far to build a simple four-operation calculator. Course labs: [Calculator](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator), [Calculator Stimulus](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator-stimulus), [Visual Debug](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-visual-debug).
+6. [Flip-flops](flipflops.md): Build storage that changes once per clock tick, registers, reset, and a Fibonacci sequence generator. Course: [Sequential Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#sequential-logic).
+
+Course [Chapter 4, RISC-V-Subset CPU](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-4-risc-v-subset-cpu):
+
+7. [The plan and the harness](harness.md): the course's plan for the CPU, and the board it sits on: the clock, reset, and the instruction memory with the course's test program.
+8. [PC and fetch](fetch.md): the program counter and instruction memory. The program counter is the course's [Counter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-counter) lab, counting by 4.
+9. [Decode](decode.md): instruction types, fields, the immediate, and which instruction it is.
+10. [The register file and the first ALU](regfile.md): reading registers, `addi` and `add`, and writing the result back.
+11. [Branches](branches.md): the six conditional branches; the CPU adds 1 to 9.
+
+Course [Chapter 5, Completing Your RISC-V CPU](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-5-completing-your-risc-v-cpu):
+
+12. The rest of the decode.
+13. The full ALU, with the shifter.
+14. Jumps.
+15. Loads, stores, and data memory: the CPU passes the course's test program.
+
+Beyond the Course:
+
+16. Peripherals: screens, dials, and keys for your programs.
+17. Speed.
+18. Compiled programs: C, compiled for your CPU.
+
+Only the chapters with links are written so far.
