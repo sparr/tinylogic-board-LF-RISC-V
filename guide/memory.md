@@ -38,40 +38,43 @@ $rf_wr_data[31:0] = $is_load ? $ld_data : $result;
 
 ## Running the test program
 
-Start the program over and step through it. Everything up to `CC` is as in the last chapter. Here is the end:
+Start the program over and step through it. Everything up to `D4` is as in the last chapter. Here is the end:
 
 | `PC` | `SRC1_VALUE` | `SRC2_VALUE` | `RESULT` | `LD_DATA` | |
 |---|---|---|---|---|---|
-| `000000C0` | `000000B4` | `00000001` | `000000C4` | `00000000` | `jalr x26, 16(x4)` |
-| `000000C4` | `000000C4` | `000000B4` | `00000010` | `00000000` | `sub x26, x26, x4` |
-| `000000C8` | `00000010` | `00000001` | `00000001` | `00000000` | `addi x26, x26, -15` |
-| `000000CC` | `00000007` | `00000015` | `00000000` | `00000000` | `sw x1, 1(x2)` |
-| `000000D0` | `00000007` | `00000015` | `00000000` | `00000015` | `lw x27, 1(x2)` |
-| `000000D4` | `00000015` | `00000001` | `00000001` | `00000000` | `xori x27, x27, 20` |
-| `000000D8` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x28, x0, 1` |
-| `000000DC` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x29, x0, 1` |
-| `000000E0` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x30, x0, 1` |
-| `000000E4` | `00000000` | `00000000` | `000000E8` | `00000000` | `done: jal x0, done` |
-| `000000E4` | `00000000` | `00000000` | `000000E8` | `00000000` | `done: jal x0, done` |
+| `000000CC` | `000000C8` | `000000B8` | `00000010` | `00000000` | `sub x26, x26, x4` |
+| `000000D0` | `00000010` | `00000001` | `00000001` | `00000000` | `addi x26, x26, -15` |
+| `000000D4` | `00000007` | `00000015` | `00000000` | `00000000` | `sw x1, 1(x2)` |
+| `000000D8` | `00000007` | `00000015` | `00000000` | `00000015` | `lw x27, 1(x2)` |
+| `000000DC` | `00000015` | `00000001` | `00000001` | `00000000` | `xori x27, x27, 20` |
+| `000000E0` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x28, x0, 1` |
+| `000000E4` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x29, x0, 1` |
+| `000000E8` | `00000000` | `00000015` | `00000001` | `00000000` | `addi x30, x0, 1` |
+| `000000EC` | `00000000` | `00000001` | `000000F0` | `00000015` | `jal x1, func` |
+| `000000F4` | `00000000` | `000000F0` | `00000001` | `00000000` | `func: addi x31, x0, 1` |
+| `000000F8` | `000000F0` | `00000000` | `000000FC` | `00000000` | `jalr x0, 0(x1)` |
+| `000000F0` | `00000000` | `00000000` | `00000000` | `00000000` | `done: beq x0, x0, done` |
+| `000000F0` | `00000000` | `00000000` | `00000000` | `00000000` | `done: beq x0, x0, done` |
 
-At `CC`, the `sw` puts `x1`, 21 (`15`), on the memory's data in, at word 2, and the rising edge at the end of the cycle writes it. At `D0`, the `lw` reads the same word: `LD_DATA` is `00000015`, and that is what goes into `x27`. The `xori` then makes it 1.
+At `D4`, the `sw` puts `x1`, 21 (`15`), on the memory's data in, at word 2, and the rising edge at the end of the cycle writes it. At `D8`, the `lw` reads the same word: `LD_DATA` is `00000015`, and that is what goes into `x27`. The `xori` then makes it 1.
 
 `LD_DATA` shows the word at whatever address `ALU_SUM` gives, for every instruction. Word 2 is the only one the program writes, so the others show 0 in a new memory.
 
 ## The check
 
-The course's test passes when `x5` to `x30` are all 1. Open the register file's card and press `EDIT REGISTERS`:
+The course's test passes when `x5` to `x30` are all 1. The guide's version also needs `x31` at 1, set by the function, and the `PC` held at `done`, `F0`. Open the register file's card and press `EDIT REGISTERS`:
 
 | Register | Value |
 |---|---|
 | `x0` | `00000000` |
-| `x1` | `00000015` |
+| `x1` | `000000F0` |
 | `x2` | `00000007` |
 | `x3` | `FFFFFFFC` |
-| `x4` | `000000B4` |
-| `x5` to `x30` | `00000001` |
-| `x31` | `00000000` |
+| `x4` | `000000B8` |
+| `x5` to `x31` | `00000001` |
 
-That is every instruction the course's CPU runs, each giving the right answer. It takes 57 cycles from the start to `done`. Start it over once more and run the clock: it gets there in a blink.
+`x1` is `000000F0` because the call wrote its return address over the 21 it held.
+
+That is every instruction the course's CPU runs, each giving the right answer. It takes 60 cycles from the start to `done`. Start it over once more and run the clock: it gets there in a blink.
 
 That finishes the course: a RISC-V CPU, built from transistors up, that runs 31 of RV32I's 47 instructions: all but the system instructions and the byte and halfword loads and stores, which it treats as whole words.

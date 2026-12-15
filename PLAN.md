@@ -172,7 +172,7 @@ Proposed outline. Each chapter builds chips on a bench (toggles or number dials 
 12. **The rest of the decode.** [TEST_PROG, ALL_INSTRS]
 13. **The full ALU.** Logic operations, the barrel shifter, set-less-than, `lui`, `auipc`, and the result select. [FULL_ALU]
 14. **Jumps.** [JUMP]
-15. **Loads, stores, and data memory.** The one-of-each test program passes, x5 to x30 all 1. [LD_ST_ADDR, DMEM, LD_DATA, DONE]
+15. **Loads, stores, and data memory.** The one-of-each test program passes: x5 to x31 all 1 and the PC held at `done`. [LD_ST_ADDR, DMEM, LD_DATA, DONE]
 
 **Part 4: using it** (beyond the course)
 

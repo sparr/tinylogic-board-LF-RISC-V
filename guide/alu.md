@@ -167,7 +167,7 @@ Both adders are already in the `PC` loop, so they get tags.
 
 ## Running the test program
 
-Start the program over and step through it. Here is every instruction. `RESULT` is what goes into `rd`, and every `xori` gives 1.
+Start the program over and step through it. Here is every instruction. `RESULT` is what goes into `rd`.
 
 | `PC` | `SRC1_VALUE` | `SRC2_VALUE` | `RESULT` | |
 |---|---|---|---|---|
@@ -215,19 +215,28 @@ Start the program over and step through it. Here is every instruction. `RESULT` 
 | `000000A4` | `00000000` | `00000000` | `000040A4` | `auipc x4, 4` |
 | `000000A8` | `000040A4` | `00000001` | `00000081` | `srli x24, x4, 7` |
 | `000000AC` | `00000081` | `00000000` | `00000001` | `xori x24, x24, 128` |
-| `000000B0` | `00000000` | `000040A4` | `000000B4` | `jal x25, link1` |
-| `000000B4` | `00000000` | `00000000` | `000000B4` | `link1: auipc x4, 0` |
-| `000000B8` | `000000B4` | `000000B4` | `00000000` | `xor x25, x25, x4` |
-| `000000BC` | `00000000` | `00000015` | `00000001` | `xori x25, x25, 1` |
-| `000000C0` | `000000B4` | `00000001` | `000000C4` | `jalr x26, 16(x4)` |
-| `000000C4` | `000000C4` | `000000B4` | `00000010` | `sub x26, x26, x4` |
-| `000000C8` | `00000010` | `00000001` | `00000001` | `addi x26, x26, -15` |
-| `000000CC` | `00000007` | `00000015` | `00000000` | `sw x1, 1(x2)` |
-| `000000D0` | `00000007` | `00000015` | `00000000` | `lw x27, 1(x2)` |
-| `000000D4` | `00000000` | `00000001` | `00000014` | `xori x27, x27, 20` |
-| `000000D8` | `00000000` | `00000015` | `00000001` | `addi x28, x0, 1` |
-| `000000DC` | `00000000` | `00000015` | `00000001` | `addi x29, x0, 1` |
-| `000000E0` | `00000000` | `00000015` | `00000001` | `addi x30, x0, 1` |
-| `000000E4` | `00000000` | `00000000` | `000000E8` | `done: jal x0, done` |
+| `000000B0` | `00000000` | `00000001` | `000000B4` | `jal x25, link1` |
+| `000000B4` | `00000000` | `00000000` | `00000000` | `addi x25, x0, 0` |
+| `000000B8` | `00000000` | `00000000` | `000000B8` | `link1: auipc x4, 0` |
+| `000000BC` | `000000B8` | `00000000` | `000000B8` | `sub x25, x4, x25` |
+| `000000C0` | `000000B8` | `00000000` | `000000B5` | `addi x25, x25, -3` |
+| `000000C4` | `000000B8` | `00000001` | `000000C8` | `jalr x26, 20(x4)` |
+| `000000C8` | `00000000` | `00000000` | `00000000` | `addi x26, x0, 0` |
+| `000000CC` | `00000000` | `000000B8` | `FFFFFF48` | `sub x26, x26, x4` |
+| `000000D0` | `FFFFFF48` | `00000001` | `FFFFFF39` | `addi x26, x26, -15` |
+| `000000D4` | `00000007` | `00000015` | `00000000` | `sw x1, 1(x2)` |
+| `000000D8` | `00000007` | `00000015` | `00000000` | `lw x27, 1(x2)` |
+| `000000DC` | `00000000` | `00000001` | `00000014` | `xori x27, x27, 20` |
+| `000000E0` | `00000000` | `00000015` | `00000001` | `addi x28, x0, 1` |
+| `000000E4` | `00000000` | `00000015` | `00000001` | `addi x29, x0, 1` |
+| `000000E8` | `00000000` | `00000015` | `00000001` | `addi x30, x0, 1` |
+| `000000EC` | `00000000` | `00000001` | `000000F0` | `jal x1, func` |
+| `000000F0` | `00000000` | `00000000` | `00000000` | `done: beq x0, x0, done` |
+| `000000F0` | `00000000` | `00000000` | `00000000` | `done: beq x0, x0, done` |
 
-Every `xori` gives 1 but one: `x27` gets `00000014`, because there is no memory yet and the `lw` reads nothing. (The `RESULT` of the `sw` and the `lw` is whatever `funct3` `010` makes of their operands; it isn't used.) The `jal` and the `jalr` happen to jump to the next instruction, so the program gets through them without the jump logic. But `done` doesn't hold the `PC`, which carries on past the end of the program. The next chapter adds the jumps.
+Every check gives 1 except three:
+
+- `x25` and `x26` are `000000B5` and `FFFFFF39`. The `jal` at `B0` and the `jalr` at `C4` don't jump yet, so the `addi` after each one runs and sets its register to 0.
+- `x27` is `00000014`, because there is no memory yet and the `lw` reads nothing. (The `RESULT` of the `sw` and the `lw` is whatever `funct3` `010` makes of their operands; it isn't used.)
+
+`x31` is still 0, too: the call at `EC` doesn't jump, so the `PC` goes straight on to `done` and never runs the function. The next chapter adds the jumps.

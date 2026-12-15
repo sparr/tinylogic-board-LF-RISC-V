@@ -9,12 +9,20 @@ The CPU runs the sum program. The course's Chapter 5 finishes it, and starts wit
 
 ## The test program
 
-The course's test program puts two operands in `x1` and `x2` and a negative one in `x3`. Then it runs each instruction once, into its own register from `x5` up, followed by an `xori` with the answer the instruction should give, plus bit 0 flipped. A right answer `XOR`ed with itself would be 0, the same as a register that was never written, so flipping bit 0 makes a right answer end up as 1 instead. For example, `andi x5, x1, 92` should give 20 (`14`), and `xori x5, x5, 21` turns 20 into 1. If every instruction works, `x5` to `x30` all end up as 1.
+The course's test program puts two operands in `x1` and `x2` and a negative one in `x3`. Then it runs each instruction once, into its own register from `x5` up. The program contains constants for each expected result with its first bit flipped, so a `xori` with the result will produce `1` for a correct answer. If every instruction works, `x5` to `x30` all end up as 1.
+
+The guide's version changes three things, so that the jumps are tested as well:
+
+- The course's `jal` and `jalr` jump to the very next instruction, which is where the `PC` goes anyway, so a CPU that never jumps still passes. Here each one jumps over an instruction that sets its register to 0. If the jump doesn't happen, that register's check fails.
+- The end is a function call: `jal x1, func` calls a function that sets `x31`, the one register the course doesn't use, to 1, and returns with `jalr x0, 0(x1)` to `done`.
+- `done` is `beq x0, x0, done`, a branch to itself, instead of the course's `jal x0, done`. Branches already work, so the program stops at `done` even before the jumps are built. A return that doesn't jump lands in a second loop, `fail`.
+
+The program passes when `x5` to `x31` are all 1 and the `PC` stays at `done`.
 
 In the `ROM`'s `ASM` tab, replace the sum program with this one, and write it with `Ctrl+Enter`. (The sum program is in [The plan and the harness](harness.md), if you want it back later.)
 
 ```
-# The course's test program: x5 to x30 end up as 1
+# The course's test program, as changed above: x5 to x31 end up as 1
         addi x1, x0, 21       # operands: 21,
         addi x2, x0, 7        # 7,
         addi x3, x0, -4       # and -4
@@ -59,11 +67,13 @@ In the `ROM`'s `ASM` tab, replace the sum program with this one, and write it wi
         auipc x4, 4           # x4 = PC + 4000 (hex)
         srli x24, x4, 7
         xori x24, x24, 128
-        jal x25, link1        # x25 = the address of link1
-link1:  auipc x4, 0           # x4 = the address of link1 too
-        xor x25, x25, x4
-        xori x25, x25, 1
-        jalr x26, 16(x4)      # x26 = PC + 4, jump to x4 + 16
+        jal x25, link1        # x25 = the address after this one
+        addi x25, x0, 0       # skipped: a jump that fails leaves x25 at 0
+link1:  auipc x4, 0           # x4 = the address of link1
+        sub x25, x4, x25      # 4 if the jump linked and jumped
+        addi x25, x25, -3
+        jalr x26, 20(x4)      # x26 = PC + 4, jump to x4 + 20
+        addi x26, x0, 0       # skipped: a jump that fails leaves x26 at 0
         sub x26, x26, x4
         addi x26, x26, -15
         sw x1, 1(x2)          # 21 into memory at address 8
@@ -72,10 +82,14 @@ link1:  auipc x4, 0           # x4 = the address of link1 too
         addi x28, x0, 1
         addi x29, x0, 1
         addi x30, x0, 1
-done:   jal x0, done          # stay here
+        jal x1, func          # call func; x1 = the address of done
+done:   beq x0, x0, done      # stay here: the end
+func:   addi x31, x0, 1       # x31 = 1: the function ran
+        jalr x0, 0(x1)        # return to done
+fail:   beq x0, x0, fail      # a return that doesn't jump ends here
 ```
 
-It is 58 instructions, from address `00` to `E4`:
+It is 64 instructions, from address `00` to `FC`:
 
 | Word | Offset | Hex | Instruction |
 |---|---|---|---|
@@ -123,20 +137,26 @@ It is 58 instructions, from address `00` to `E4`:
 | 41 | `A4` | `00004217` | `auipc x4, 4` |
 | 42 | `A8` | `00725C13` | `srli x24, x4, 7` |
 | 43 | `AC` | `080C4C13` | `xori x24, x24, 128` |
-| 44 | `B0` | `00400CEF` | `jal x25, link1` |
-| 45 | `B4` | `00000217` | `link1: auipc x4, 0` |
-| 46 | `B8` | `004CCCB3` | `xor x25, x25, x4` |
-| 47 | `BC` | `001CCC93` | `xori x25, x25, 1` |
-| 48 | `C0` | `01020D67` | `jalr x26, 16(x4)` |
-| 49 | `C4` | `404D0D33` | `sub x26, x26, x4` |
-| 50 | `C8` | `FF1D0D13` | `addi x26, x26, -15` |
-| 51 | `CC` | `001120A3` | `sw x1, 1(x2)` |
-| 52 | `D0` | `00112D83` | `lw x27, 1(x2)` |
-| 53 | `D4` | `014DCD93` | `xori x27, x27, 20` |
-| 54 | `D8` | `00100E13` | `addi x28, x0, 1` |
-| 55 | `DC` | `00100E93` | `addi x29, x0, 1` |
-| 56 | `E0` | `00100F13` | `addi x30, x0, 1` |
-| 57 | `E4` | `0000006F` | `done: jal x0, done` |
+| 44 | `B0` | `00800CEF` | `jal x25, link1` |
+| 45 | `B4` | `00000C93` | `addi x25, x0, 0` |
+| 46 | `B8` | `00000217` | `link1: auipc x4, 0` |
+| 47 | `BC` | `41920CB3` | `sub x25, x4, x25` |
+| 48 | `C0` | `FFDC8C93` | `addi x25, x25, -3` |
+| 49 | `C4` | `01420D67` | `jalr x26, 20(x4)` |
+| 50 | `C8` | `00000D13` | `addi x26, x0, 0` |
+| 51 | `CC` | `404D0D33` | `sub x26, x26, x4` |
+| 52 | `D0` | `FF1D0D13` | `addi x26, x26, -15` |
+| 53 | `D4` | `001120A3` | `sw x1, 1(x2)` |
+| 54 | `D8` | `00112D83` | `lw x27, 1(x2)` |
+| 55 | `DC` | `014DCD93` | `xori x27, x27, 20` |
+| 56 | `E0` | `00100E13` | `addi x28, x0, 1` |
+| 57 | `E4` | `00100E93` | `addi x29, x0, 1` |
+| 58 | `E8` | `00100F13` | `addi x30, x0, 1` |
+| 59 | `EC` | `008000EF` | `jal x1, func` |
+| 60 | `F0` | `00000063` | `done: beq x0, x0, done` |
+| 61 | `F4` | `00100F93` | `func: addi x31, x0, 1` |
+| 62 | `F8` | `00008067` | `jalr x0, 0(x1)` |
+| 63 | `FC` | `00000063` | `fail: beq x0, x0, fail` |
 
 The course writes this program with its own macros, in binary, and in a few places with its operands in a different order. The lines above are the same instructions in the game's assembler, which writes the operands the standard way: `sw x1, 1(x2)` stores `x1` at the address `x2` + 1.
 
@@ -206,9 +226,10 @@ Built like `DECODE`, with the patterns from the table above. You can start from 
 | `00112D83` | `IS_LOAD` | `lw x27, 1(x2)` |
 | `000009B7` | `IS_LUI` | `lui x19, 0` |
 | `00004217` | `IS_AUIPC` | `auipc x4, 4` |
-| `00400CEF` | `IS_JAL` | `jal x25, link1` |
-| `0000006F` | `IS_JAL` | `done: jal x0, done` |
-| `01020D67` | `IS_JALR` | `jalr x26, 16(x4)` |
+| `00800CEF` | `IS_JAL` | `jal x25, link1` |
+| `01420D67` | `IS_JALR` | `jalr x26, 20(x4)` |
+| `008000EF` | `IS_JAL` | `jal x1, func` |
+| `00000063` | none | `done: beq x0, x0, done` |
 | `001120A3` | none | `sw x1, 1(x2)` |
 | `01500093` | none | `addi x1, x0, 21` |
 
@@ -220,6 +241,6 @@ Make the chip `DECODE_REST`, then clear the bench.
 2. A `DECODE_REST` with an `INSTR` tag on its `INSTR`. Its outputs go to `TAG`s with the same names as its pins.
 3. In the monitor area, `BIT LIGHT`s named `IS_LOAD`, `IS_LUI`, `IS_AUIPC`, `IS_JAL`, and `IS_JALR`, on those tags.
 
-Start the program over (`RST` on, step twice, `RST` off) and step through it, watching the new lights. `IS_LUI` lights at `7C`, `IS_AUIPC` at `A4` and `B4`, `IS_JAL` at `B0` and `E4`, `IS_JALR` at `C0`, `IS_S` at `CC`, and `IS_LOAD` at `D0`.
+Start the program over (`RST` on, step twice, `RST` off) and step through it, watching the new lights. `IS_LUI` lights at `7C`, `IS_AUIPC` at `A4` and `B8`, `IS_JAL` at `B0` and `EC`, `IS_JALR` at `C4`, `IS_S` at `D4`, and `IS_LOAD` at `D8`.
 
-Most of the results are wrong for now, since `ALU_ADD` knows only `addi` and `add`. And the `PC` doesn't stop at `done`: the jump isn't built yet, so it carries on past the end of the program. The next chapter builds the rest of the ALU.
+Most of the results are wrong for now, since `ALU_ADD` knows only `addi` and `add`. The jumps aren't built yet either, so the call at `EC` goes on to the next instruction, which is `done`. That is a branch, so the `PC` stops there. The next chapter builds the rest of the ALU.
