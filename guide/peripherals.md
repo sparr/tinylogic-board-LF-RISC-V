@@ -12,14 +12,14 @@ This chapter makes bit 31, the top bit, the I/O bit. An address with bit 31 set 
 
 | Address | `lw` reads | `sw` writes |
 |---|---|---|
-| `FFFFFFF0` | `IO_DIAL`, a 32-bit dial | `IO_SCREEN`, a 32-bit register shown on a number screen |
+| `FFFFFFF0` | `IO_DIAL`, a 32-bit dial | `NUMBER_SCREEN`, a 32-bit register shown on a number screen |
 | `FFFFFFF4` | 0 | the text screen: prints the low byte as a letter |
 | `FFFFFFF8` | the keyboard's `READY`: 1 while a key is waiting | |
 | `FFFFFFFC` | the keyboard's next key, which it then drops | |
 
-A load or store's immediate is 12 bits, -2048 to 2047, and the CPU sign-extends it to 32 bits before adding it, as [Decode](decode.md) built `IMM`. With `x0` as the base, a negative immediate gives an address at the very top: -16 is `FFFFFFF0`. So one instruction reaches each device: `sw x10, -16(x0)` writes `x10` to `IO_SCREEN`.
+A load or store's immediate is 12 bits, -2048 to 2047, and the CPU sign-extends it to 32 bits before adding it, as [Decode](decode.md) built `IMM`. With `x0` as the base, a negative immediate gives an address at the very top: -16 is `FFFFFFF0`. So one instruction reaches each device: `sw x10, -16(x0)` writes `x10` to `NUMBER_SCREEN`.
 
-The decoding is partial, as in many small computers: any address with bit 31 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `FFFFFFF8` also goes to `IO_SCREEN`. Programs simply use the addresses in the table.
+The decoding is partial, as in many small computers: any address with bit 31 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `FFFFFFF8` also goes to `NUMBER_SCREEN`. Programs simply use the addresses in the table.
 
 ## Two new areas
 
@@ -50,15 +50,15 @@ $out_wr = $is_s_instr && $io && !$addr[2];
 $tty_wr = $is_s_instr && $io && $addr[2];
 ```
 
-## Output: `IO_SCREEN`
+## Output: `NUMBER_SCREEN`
 
-`IO_SCREEN` is a register the program writes and a number screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
+`NUMBER_SCREEN` is a register the program writes and a number screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
 
 1. In the I/O area, a `MUX2X32`. Its `I1` gets a `SRC2_VALUE` tag, and its `S` an `OUT_W` tag.
-2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Its `Q` goes to a `32-BIT TAG` named `IO_SCREEN`, and back to the mux's `I0`, either by wire or by another `IO_SCREEN` tag.
-3. In the I/O outputs area, a `32-BIT NUMBER SCREEN` named `IO_SCREEN` on an `IO_SCREEN` tag.
+2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Its `Q` goes to a `32-BIT TAG` named `NUMBER_SCREEN`, and back to the mux's `I0`, either by wire or by another `NUMBER_SCREEN` tag.
+3. In the I/O outputs area, a `32-BIT NUMBER SCREEN` named `NUMBER_SCREEN` on a `NUMBER_SCREEN` tag.
 
-`IO_SCREEN` keeps the last value a program wrote, until the next write. It has no reset, so it may show anything until the first write.
+`NUMBER_SCREEN` keeps the last value a program wrote, until the next write. It has no reset, so it may show anything until the first write.
 
 ## Output: the text screen
 
@@ -103,14 +103,14 @@ The `DFF`'s `Q` rises at the same edge that writes the key into the register, an
 Write this in `IMEM`'s `ASM` tab in place of the test program. Keep a copy of the test program first, to check the CPU with it again later.
 
 ```
-# Print HI, then copy IO_DIAL to IO_SCREEN and print each key typed.
+# Print HI, then copy IO_DIAL to NUMBER_SCREEN and print each key typed.
     addi x10, x0, 72        # H
     sw x10, -12(x0)         # to the text screen
     addi x10, x0, 73        # I
     sw x10, -12(x0)
 loop:
     lw x11, -16(x0)         # IO_DIAL
-    sw x11, -16(x0)         # to IO_SCREEN
+    sw x11, -16(x0)         # to NUMBER_SCREEN
     lw x12, -8(x0)          # READY
     beq x12, x0, loop       # no key waiting
     lw x13, -4(x0)          # the key
@@ -132,6 +132,6 @@ loop:
 | `24` | `FED02A23` | `sw x13, -12(x0)` |
 | `28` | `FE9FF06F` | `jal x0, loop` |
 
-Reset the program and step it. After four cycles the text screen shows `HI`. Set `IO_DIAL`, and `IO_SCREEN` follows it within four cycles. Click `PLAY` on the clock, press `K`, and type: each key appears on the text screen after `HI`.
+Reset the program and step it. After four cycles the text screen shows `HI`. Set `IO_DIAL`, and `NUMBER_SCREEN` follows it within four cycles. Click `PLAY` on the clock, press `K`, and type: each key appears on the text screen after `HI`.
 
 Then put the test program back and run it again. It uses only data memory, so it should still pass as it did in the last chapter.

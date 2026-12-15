@@ -22,14 +22,14 @@ The game's list of reasons also names keyboard parts. If the keyboard from the l
 
 The `CLOCK`'s card sets its speed. The fastest setting is `MAX`.
 
-The course's test program gets to `done` in 60 cycles, too soon to measure anything. This program counts forever instead, and shows the count on `IO_SCREEN`:
+The course's test program gets to `done` in 60 cycles, too soon to measure anything. This program counts forever instead, and shows the count on `NUMBER_SCREEN`:
 
 ```
-# Count on IO_SCREEN forever.
+# Count on NUMBER_SCREEN forever.
     addi x10, x0, 0
 loop:
     addi x10, x10, 1
-    sw x10, -16(x0)         # to IO_SCREEN
+    sw x10, -16(x0)         # to NUMBER_SCREEN
     jal x0, loop
 ```
 
@@ -40,13 +40,13 @@ loop:
 | `08` | `FEA02823` | `sw x10, -16(x0)` |
 | `0C` | `FF9FF06F` | `jal x0, loop` |
 
-The loop is three instructions, and the CPU runs one instruction per cycle, so `IO_SCREEN` goes up by one every three cycles.
+The loop is three instructions, and the CPU runs one instruction per cycle, so `NUMBER_SCREEN` goes up by one every three cycles.
 
-1. Write it in `IMEM`'s `ASM` tab, and set the `IO_SCREEN` screen to `DECIMAL`.
+1. Write it in `IMEM`'s `ASM` tab, and set `NUMBER_SCREEN` to `DECIMAL`.
 2. Reset the program, set the clock to `MAX`, and click `PLAY`.
 3. Time ten seconds, then pause the clock.
 
-Cycles per second are `IO_SCREEN` × 3 / 10. A count of 2,666,666 after ten seconds is 8 million cycles a second: the CPU runs at 8 MHz, and since each instruction takes one cycle, at 8 million instructions a second.
+Cycles per second are `NUMBER_SCREEN` × 3 / 10. A count of 2,666,666 after ten seconds is 8 million cycles a second: the CPU runs at 8 MHz, and since each instruction takes one cycle, at 8 million instructions a second.
 
 ## What sets the speed
 
