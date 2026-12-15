@@ -40,7 +40,7 @@ In the I/O area:
 
 Then the write signals:
 
-4. A `NOT` on an `IO` tag, and an `AND` of that with an `IS_S` tag, into a `TAG` named `MEM_W`. At `DMEM`, replace the `IS_S` tag on its write with a `MEM_W` tag, so a store to a device leaves the memory alone.
+4. A `NOT` on an `IO` tag, and an `AND` of that with an `IS_S` tag, into a `TAG` named `MEM_W`. At `DMEM`, rename the `IS_S` tag on its write to `MEM_W`, so a store to a device leaves the memory alone.
 5. An `AND3` of `IS_S`, `IO`, and `/A2`, into a `TAG` named `OUT_W`.
 6. An `AND3` of `IS_S`, `IO`, and `A2`, into a `TAG` named `TTY_W`.
 
@@ -75,7 +75,7 @@ A load from a device has to put the device's value on `LD_DATA` in place of the 
 
 1. In the I/O inputs area, a `32-BIT NUMBER DIAL` named `IO_DIAL`, set to `HEX`, wired to a `32-BIT TAG` named `IO_DIAL`.
 2. In the I/O area, a `MUX4X32` with an `IO_DIAL` tag on `I0`, `A2` on `S0`, and `A3` on `S1`. Leave `I1` empty: the text screen can't be read, and an empty input is 0. `I2` and `I3` are for the keyboard, below. Its `OUT` goes to a `32-BIT TAG` named `IO_DATA`.
-3. At `DMEM`, delete the tag on its data out. Put a `MUX2X32` there, with the data out on `I0`, an `IO_DATA` tag on `I1`, and an `IO` tag on `S`. Its `OUT` goes to an `LD_DATA` tag.
+3. At `DMEM`, unwire the `LD_DATA` tag from its data out, and put a `MUX2X32` between them: the data out on `I0`, an `IO_DATA` tag on `I1`, an `IO` tag on `S`, and its `OUT` to the `LD_DATA` tag.
 
 ```
 $ld_data[31:0] = $io ? $io_data : $dmem_rd_data;
