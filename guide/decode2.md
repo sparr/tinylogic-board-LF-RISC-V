@@ -243,4 +243,16 @@ Make the chip `DECODE_REST`, then clear the bench.
 
 Start the program over (`RST` on, step twice, `RST` off) and step through it, watching the new lights. `IS_LUI` lights at `7C`, `IS_AUIPC` at `A4` and `B8`, `IS_JAL` at `B0` and `EC`, `IS_JALR` at `C4`, `IS_S` at `D4`, and `IS_LOAD` at `D8`.
 
-Most of the results are wrong for now, since `ALU_ADD` knows only `addi` and `add`. The jumps aren't built yet either, so the call at `EC` goes on to the next instruction, which is `done`. That is a branch, so the `PC` stops there. The next chapter builds the rest of the ALU.
+Most of the results are wrong for now, since `ALU_ADD` knows only `addi` and `add`. The jumps aren't built yet either, so the call at `EC` goes on to the next instruction, which is `done`. That is a branch, so the `PC` stops there.
+
+Until then, every instruction that writes a register but isn't `add` or `addi` writes 0, since that is what `ALU_ADD` gives for anything else. At the end, with the `PC` at `F0`, `EDIT REGISTERS` on the register file's card should show 0 everywhere except these:
+
+| Register | Value | Last written by |
+|---|---|---|
+| `x2` | `00000007` | `addi x2, x0, 7` |
+| `x3` | `FFFFFFFC` | `addi x3, x0, -4` |
+| `x25` | `FFFFFFFD` | `addi x25, x25, -3`, after the `sub` wrote 0 |
+| `x26` | `FFFFFFF1` | `addi x26, x26, -15`, after the `sub` wrote 0 |
+| `x28` to `x30` | `00000001` | `addi` |
+
+`x1` is 0 too: the `jal x1, func` at the end writes `ALU_ADD`'s 0 over the 21. The next chapter builds the rest of the ALU.
