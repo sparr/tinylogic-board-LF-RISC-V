@@ -1,0 +1,5 @@
+# Python environment for YoWASP Yosys
+/venv/
+__pycache__/
+# Generated synthesis output
+/synth/out/

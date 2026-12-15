@@ -1,0 +1,6 @@
+[submodule "reference/LF-Building-a-RISC-V-CPU-Core"]
+	path = reference/LF-Building-a-RISC-V-CPU-Core
+	url = https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core.git
+[submodule "reference/LF-Building-a-RISC-V-CPU-Core-Course"]
+	path = reference/LF-Building-a-RISC-V-CPU-Core-Course
+	url = https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course.git
