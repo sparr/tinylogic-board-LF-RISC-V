@@ -86,8 +86,7 @@ def alu(s1, s2, imm, f3, i30, is_r):
     outs = [dif if (is_r and i30) else add, shl32(s1, b), lt, bo, s1 ^ b, shr32(s1, b, i30), s1 | b, s1 & b]
     return {"OUT": outs[f3], "SUM": add}
 def result(o, d2, is_s, imm, pc4, br_tgt):
-    res = o["OUT"]
-    if d2["IS_LOAD"] or is_s: res = o["SUM"]
+    res = o["OUT"]  # loads and stores take their address from SUM, not RESULT
     if d2["IS_LUI"]: res = imm
     if d2["IS_AUIPC"]: res = br_tgt
     if d2["IS_JAL"] or d2["IS_JALR"]: res = pc4
@@ -112,7 +111,7 @@ def course_result(w, s1, s2, imm, pc):
     if op in (0x6F, 0x67): return (pc + 4) & M32
     return 0
 
-def run(prog, cycles=80, words=256):
+def run(prog, cycles=80, words=256, jumps=True, dmem=True):
     rom = [w for _, w in prog] + [0] * (words - len(prog))
     pc, rf, mem, rows = 0, [0] * 32, [0] * words, []
     for _ in range(cycles):
@@ -122,15 +121,16 @@ def run(prog, cycles=80, words=256):
         pc4 = (pc + 4) & M32; br_tgt = (pc + im) & M32
         o = alu(s1, s2, im, fn["FUNCT3"], fn["I30"], t["IS_R"])
         res = result(o, d2, t["IS_S"], im, pc4, br_tgt)
-        assert t["IS_B"] or res == course_result(w, s1, s2, im, pc), (hex(pc), hex(w), hex(res))
+        if d2["IS_LOAD"] or t["IS_S"]: assert o["SUM"] == course_result(w, s1, s2, im, pc)
+        elif not t["IS_B"]: assert res == course_result(w, s1, s2, im, pc), (hex(pc), hex(w), hex(res))
         ld = mem[(o["SUM"] >> 2) % words]
-        wd = ld if d2["IS_LOAD"] else res
+        wd = ld if (d2["IS_LOAD"] and dmem) else res
         we = M.wr_en(w)
         tb = M.taken_br(s1, s2, d)
-        nxt = br_tgt if (tb or d2["IS_JAL"]) else pc4
-        if d2["IS_JALR"]: nxt = o["SUM"]
-        rows.append(dict(pc=pc, instr=w, s1=s1, s2=s2, imm=im, res=res, ld=ld, wd=wd, we=we, rd=f["RD"], tb=tb, nxt=nxt, **d2))
-        if t["IS_S"]: mem[(o["SUM"] >> 2) % words] = s2
+        nxt = br_tgt if (tb or (jumps and d2["IS_JAL"])) else pc4
+        if jumps and d2["IS_JALR"]: nxt = o["SUM"]
+        rows.append(dict(sum=o['SUM'], pc=pc, instr=w, s1=s1, s2=s2, imm=im, res=res, ld=ld, wd=wd, we=we, rd=f["RD"], tb=tb, nxt=nxt, **d2))
+        if t["IS_S"] and dmem: mem[(o["SUM"] >> 2) % words] = s2
         if we: rf[f["RD"] & 31] = wd
         pc = nxt
     return rows, rf, mem
