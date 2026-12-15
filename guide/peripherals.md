@@ -2,7 +2,7 @@
 
 The CPU passes the course's test, but the only way to see what a program did is to open the register file and read it. A real computer has **peripherals**: screens, keyboards, and other devices that a program writes to and reads from. This chapter adds four, using the instructions the CPU already has. A program prints to a text screen, shows a number, reads a dial, and reads keys from the keyboard.
 
-<!-- draft: nothing in this chapter has been built in the game yet. Untested: the TEXT SCREEN printing on the rising edge of CLOCK while WRITE is 1, its CLEAR pin, the parts window names TEXT SCREEN and KEYBOARD, how the keyboard's NEXT pin moves on to the next key (assumed: on a rising edge), and whether the keyboard keeps the core on PATH FAST (the game's list of slow-path reasons names keyboard parts). -->
+<!-- draft: nothing in this chapter has been built in the game yet. Untested: the TEXT SCREEN printing on the rising edge of CLOCK while WRITE is 1, its CLEAR pin, the parts window names TEXT SCREEN and KEYBOARD, how the keyboard's NEXT pin moves on to the next key (assumed: on a rising edge), and whether the keyboard, or NOT CLK driving its NEXT through an AND, keeps the core on PATH FAST (the game's list of slow-path reasons names keyboard parts). -->
 
 ## Memory-mapped I/O
 
@@ -92,11 +92,12 @@ The game's `KEYBOARD` keeps a line of the keys typed into it. `CODE` is the ASCI
 2. A `MUX2X32` with a fixed `32-BIT NUMBER DIAL` named `1`, set to 1, on its `I1`, nothing on `I0`, and a `KBD_READY` tag on `S`. Its `OUT` goes to the `MUX4X32`'s `I2`.
 3. A `32-BIT SPLITTER` at `PINS OF 8`. Click `FLIP F` on its card, so it joins bytes into a word. A `KBD_CODE` tag goes on its low byte, and its output on the `MUX4X32`'s `I3`.
 
-A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Driving `NEXT` straight from the load would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until that edge:
+A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Driving `NEXT` straight from the load would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until after that edge, and the clock turns it into a pulse:
 
-4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`. A `CLK` tag on its `CLK`, and its `Q` to a `KBD_NEXT` tag.
+4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`, with a `CLK` tag on its `CLK`.
+5. An `AND` of the `DFF`'s `Q` and a `NOT` of `CLK`, into a `KBD_NEXT` tag.
 
-The `DFF`'s `Q` rises at the same edge that writes the key into the register, and falls at the next edge. Two loads from `FFFFFFFC` in a row keep `Q` at 1, with no new rising edge between them, so the second one reads the same key again. Read `READY` between them, as the program below does.
+The `DFF`'s `Q` rises at the edge that writes the key into the register, and stays 1 through the next cycle. The `AND` passes it only while the clock is 0, so `NEXT` rises half way through that cycle, and the keyboard moves on to the next key. If that cycle is another load from `FFFFFFFC`, the new key is on `CODE` well before the edge that writes it. Each load gets its own pulse on `NEXT`, so a program can read keys one after another, as long as `READY` says they are there.
 
 ## A program that uses them
 
