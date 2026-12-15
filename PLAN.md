@@ -176,7 +176,7 @@ Proposed outline. Each chapter builds chips on a bench (toggles or number dials 
 
 **Part 4: using it** (beyond the course)
 
-16. **Peripherals.** Memory-mapped I/O on address bit 10, devices on bits 3 and 2: `OUT` (a register on a number screen) and the `IN` dial at `400`, the text screen at `404`, the keyboard's `READY` and key at `408` and `40C`. A program prints `HI`, copies `IN` to `OUT`, and echoes keys.
+16. **Peripherals.** Memory-mapped I/O on address bit 31 (a `B31`), so memory can grow without moving the devices; devices on bits 3 and 2, reached in one instruction as negative offsets from `x0`: `OUT` (a register on a number screen) and the `IN` dial at `FFFFFFF0` (`-16(x0)`), the text screen at `FFFFFFF4`, the keyboard's `READY` and key at `FFFFFFF8` and `FFFFFFFC`. A later decode of bits 31 to 28 as 16 regions can keep region `F` for I/O. A program prints `HI`, copies `IN` to `OUT`, and echoes keys.
 17. **Speed.** PATH FAST and why, the core at MAX with a counting loop on `OUT`, and what sets the speed.
 18. **Compiled programs.** Clang for `rv32i`, a linker script (code at 0, stack in `DMEM` at `10000`), `.word` lines for the `ASM` tab, and a Fibonacci printer that needs no data memory contents. The fuller toolchain is under "At the end" below.
 

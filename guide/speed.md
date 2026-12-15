@@ -29,7 +29,7 @@ The course's test program gets to `done` in 60 cycles, too soon to measure anyth
     addi x10, x0, 0
 loop:
     addi x10, x10, 1
-    sw x10, 1024(x0)        # to OUT
+    sw x10, -16(x0)         # to OUT
     jal x0, loop
 ```
 
@@ -37,7 +37,7 @@ loop:
 |---|---|---|
 | `00` | `00000513` | `addi x10, x0, 0` |
 | `04` | `00150513` | `loop: addi x10, x10, 1` |
-| `08` | `40A02023` | `sw x10, 1024(x0)` |
+| `08` | `FEA02823` | `sw x10, -16(x0)` |
 | `0C` | `FF9FF06F` | `jal x0, loop` |
 
 The loop is three instructions, and the CPU runs one instruction per cycle, so `OUT` goes up by one every three cycles.

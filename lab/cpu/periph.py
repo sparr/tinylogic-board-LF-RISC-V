@@ -1,13 +1,14 @@
 """The CPU of chapters 12 to 15 with the I/O of chapter 16, for the guide's tables.
 
-Address bit 10 picks I/O instead of data memory, and bits 3 and 2 pick the device:
+Address bit 31 picks I/O instead of data memory, and bits 3 and 2 pick the device. With x0 as the
+base, a negative offset reaches each one in a single instruction (-16(x0) is FFFFFFF0):
 
-    0x400  write: OUT, a 32-bit register on a number screen   read: IN, a 32-bit dial
-    0x404  write: the text screen, the low byte as a letter
-    0x408  read: the keyboard's READY, 1 while a key is waiting
-    0x40C  read: the keyboard's letter code; the next cycle moves the keyboard on to the next key
+    FFFFFFF0  write: OUT, a 32-bit register on a number screen   read: IN, a 32-bit dial
+    FFFFFFF4  write: the text screen, the low byte as a letter
+    FFFFFFF8  read: the keyboard's READY, 1 while a key is waiting
+    FFFFFFFC  read: the keyboard's letter code; the next cycle moves the keyboard on to the next key
 
-Writes are told apart by bit 2 alone, so OUT also answers at 0x408 and the text screen at 0x40C.
+Writes are told apart by bit 2 alone, so OUT also answers at FFFFFFF8 and the text screen at FFFFFFFC.
 
 usage: periph.py [program.s]   with no program, runs chapter 16's program with two keys typed
 
@@ -19,7 +20,7 @@ import model as M, rv32 as R
 M32 = 0xFFFFFFFF
 
 def io_decode(addr, is_s, is_load):
-    io = addr >> 10 & 1
+    io = addr >> 31 & 1
     dev = addr >> 2 & 3
     a2 = addr >> 2 & 1; a3 = addr >> 3 & 1
     return {"IO": io, "MEM_W": int(is_s and not io), "OUT_W": int(is_s and io and not a2),
@@ -62,15 +63,15 @@ def hi_prog():
     p = []
     def a(t, w): p.append((t, w))
     a("addi x10, x0, 72", R.i(0, 10, 0, 72))
-    a("sw x10, 1028(x0)", R.s(2, 0, 10, 1028))
+    a("sw x10, -12(x0)", R.s(2, 0, 10, -12))
     a("addi x10, x0, 73", R.i(0, 10, 0, 73))
-    a("sw x10, 1028(x0)", R.s(2, 0, 10, 1028))
-    a("loop: lw x11, 1024(x0)", R.i(2, 11, 0, 1024, 0x03))
-    a("sw x11, 1024(x0)", R.s(2, 0, 11, 1024))
-    a("lw x12, 1032(x0)", R.i(2, 12, 0, 1032, 0x03))
+    a("sw x10, -12(x0)", R.s(2, 0, 10, -12))
+    a("loop: lw x11, -16(x0)", R.i(2, 11, 0, -16, 0x03))
+    a("sw x11, -16(x0)", R.s(2, 0, 11, -16))
+    a("lw x12, -8(x0)", R.i(2, 12, 0, -8, 0x03))
     a("beq x12, x0, loop", R.b(0, 12, 0, -12))
-    a("lw x13, 1036(x0)", R.i(2, 13, 0, 1036, 0x03))
-    a("sw x13, 1028(x0)", R.s(2, 0, 13, 1028))
+    a("lw x13, -4(x0)", R.i(2, 13, 0, -4, 0x03))
+    a("sw x13, -12(x0)", R.s(2, 0, 13, -12))
     a("jal x0, loop", R.j(0, -24))
     return p
 

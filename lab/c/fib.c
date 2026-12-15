@@ -1,7 +1,7 @@
 /* Fibonacci numbers in hex on the text screen, until they no longer fit in 32 bits. */
 
-#define OUT (*(volatile unsigned *)0x400)
-#define SCREEN (*(volatile unsigned *)0x404)
+#define OUT (*(volatile unsigned *)0xFFFFFFF0)
+#define SCREEN (*(volatile unsigned *)0xFFFFFFF4)
 
 __attribute__((naked, section(".text.start"))) void _start(void) {
     __asm__("li sp, 0x10400\n"

@@ -19,10 +19,10 @@ The compiler needs to know where things go:
 | Address | What |
 |---|---|
 | `0` | the program, in `IMEM` |
-| `400` to `40C` | the devices from [Peripherals](peripherals.md) |
 | `10000` to `103FF` | the stack, in `DMEM` |
+| `FFFFFFF0` to `FFFFFFFC` | the devices from [Peripherals](peripherals.md) |
 
-`DMEM` uses only address bits 9 to 2, so `10000` is its word 0, the same as address `0`. Giving the data a different address from the program keeps the linker, which places each part of the program, from putting them on top of each other. Bit 10 is clear in every one of those addresses, so none of them reach a device. The stack starts at `10400` and grows down, so its first word is at `103FC`, `DMEM`'s last word.
+`DMEM` uses only address bits 9 to 2, so `10000` is its word 0, the same as address `0`. Giving the data a different address from the program keeps the linker, which places each part of the program, from putting them on top of each other. Bit 31 is clear in every one of those addresses, so none of them reach a device. The stack starts at `10400` and grows down, so its first word is at `103FC`, `DMEM`'s last word.
 
 The linker takes that map as a **linker script**, `link.ld`:
 
@@ -41,8 +41,8 @@ SECTIONS {
 `fib.c` prints the Fibonacci numbers in hex on the text screen, and shows each on `OUT`, until they get too big for 32 bits:
 
 ```c
-#define OUT (*(volatile unsigned *)0x400)
-#define SCREEN (*(volatile unsigned *)0x404)
+#define OUT (*(volatile unsigned *)0xFFFFFFF0)
+#define SCREEN (*(volatile unsigned *)0xFFFFFFF4)
 
 __attribute__((naked, section(".text.start"))) void _start(void) {
     __asm__("li sp, 0x10400\n"
@@ -106,13 +106,13 @@ clang --target=riscv32-unknown-elf -march=rv32i -mabi=ilp32 -O2 -nostdlib -ffree
 .word 0xffc00613  # 001c: addi x12, x0, -0x4
 .word 0x02000693  # 0020: addi x13, x0, 0x20
 .word 0x0180006f  # 0024: jal x0, 0x3c <main+0x2c>
-.word 0x40d02223  # 0028: sw x13, 0x404(x0)
+.word 0xfed02a23  # 0028: sw x13, -0xc(x0)
 .word 0x00a70833  # 002c: add x16, x14, x10
 .word 0x00050793  # 0030: addi x15, x10, 0x0
 .word 0x00080513  # 0034: addi x10, x16, 0x0
 .word 0x04e86a63  # 0038: bltu x16, x14, 0x8c <main+0x7c>
 .word 0x00078713  # 003c: addi x14, x15, 0x0
-.word 0x40a02023  # 0040: sw x10, 0x400(x0)
+.word 0xfea02823  # 0040: sw x10, -0x10(x0)
 .word 0x01c00793  # 0044: addi x15, x0, 0x1c
 .word 0xffc78813  # 0048: addi x16, x15, -0x4
 .word 0x00078863  # 004c: beq x15, x0, 0x5c <main+0x4c>
@@ -124,7 +124,7 @@ clang --target=riscv32-unknown-elf -march=rv32i -mabi=ilp32 -O2 -nostdlib -ffree
 .word 0xfc5ff06f  # 0064: jal x0, 0x28 <main+0x18>
 .word 0x03780813  # 0068: addi x16, x16, 0x37
 .word 0xffc78793  # 006c: addi x15, x15, -0x4
-.word 0x41002223  # 0070: sw x16, 0x404(x0)
+.word 0xff002a23  # 0070: sw x16, -0xc(x0)
 .word 0xfac78ae3  # 0074: beq x15, x12, 0x28 <main+0x18>
 .word 0x00f55833  # 0078: srl x16, x10, x15
 .word 0x00f87813  # 007c: andi x16, x16, 0xf
@@ -139,6 +139,7 @@ A different version of Clang may produce different instructions that do the same
 
 Some things to notice in the compiler's work:
 
+- The devices' addresses became negative immediates on `x0`, as in [Peripherals](peripherals.md): `sw x10, -0x10(x0)` writes `OUT`.
 - `li sp, 0x10400` became two instructions, `lui` and `addi`: the number is too big for one immediate. `sp` is `x2`.
 - `main` uses only registers, so the stack is never touched. It returns with the `jalr` at `90`, to `0C` in `_start`, which loops there forever.
 - `print_hex` is gone. The compiler copied it into `main`, where it is called, which saves the call and the return.

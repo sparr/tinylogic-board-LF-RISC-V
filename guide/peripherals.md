@@ -8,18 +8,18 @@ The CPU passes the course's test, but the only way to see what a program did is 
 
 The CPU talks to memory with `lw` and `sw`. The simplest way to reach a device is to give it an address, so that `sw` to that address writes to the device, and `lw` from it reads from the device. This is **memory-mapped I/O**, and it is how most RISC-V systems do it.
 
-The data memory has 256 words, and `WORDADDR` uses address bits 9 to 2 to pick one. Bit 10 is the first bit above that, so this chapter makes it the I/O bit. An address with bit 10 set goes to a device. An address with bit 10 clear goes to memory, as before. Bits 3 and 2 pick the device:
+This chapter makes bit 31, the top bit, the I/O bit. An address with bit 31 set goes to a device. An address with bit 31 clear goes to memory, as before. That leaves the lower half of the address space for memory: the data memory has 256 words now, and `WORDADDR` uses address bits 9 to 2 to pick one, but a bigger memory needs only more address bits, and the devices stay where they are. Bits 3 and 2 pick the device:
 
 | Address | `lw` reads | `sw` writes |
 |---|---|---|
-| `400` | `IN`, a 32-bit dial | `OUT`, a 32-bit register shown on a number screen |
-| `404` | 0 | the text screen: prints the low byte as a letter |
-| `408` | the keyboard's `READY`: 1 while a key is waiting | |
-| `40C` | the keyboard's next key, which it then drops | |
+| `FFFFFFF0` | `IN`, a 32-bit dial | `OUT`, a 32-bit register shown on a number screen |
+| `FFFFFFF4` | 0 | the text screen: prints the low byte as a letter |
+| `FFFFFFF8` | the keyboard's `READY`: 1 while a key is waiting | |
+| `FFFFFFFC` | the keyboard's next key, which it then drops | |
 
-`400` is 1024, and a load or store's immediate goes up to 2047, so one instruction reaches each device with `x0` as its base: `sw x10, 1024(x0)` writes `x10` to `OUT`.
+A load or store's immediate is 12 bits, -2048 to 2047, and the CPU sign-extends it to 32 bits before adding it, as [Decode](decode.md) built `IMM`. With `x0` as the base, a negative immediate gives an address at the very top: -16 is `FFFFFFF0`. So one instruction reaches each device: `sw x10, -16(x0)` writes `x10` to `OUT`.
 
-The decoding is partial, as in many small computers: any address with bit 10 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `408` also goes to `OUT`. Programs simply use the addresses in the table.
+The decoding is partial, as in many small computers: any address with bit 31 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `FFFFFFF8` also goes to `OUT`. Programs simply use the addresses in the table.
 
 ## The address decode
 
@@ -27,7 +27,7 @@ On the main board, near `DMEM`:
 
 1. A `32-BIT SPLITTER` at `PINS OF 8`, with an `ALU_SUM` tag on its input.
 2. An `8-BIT SPLITTER` on its low byte. Its bit 2 goes to a `TAG` named `A2`, and its bit 3 to a `TAG` named `A3`.
-3. An `8-BIT SPLITTER` on its second byte, bits 8 to 15 of the address. Its bit 2, address bit 10, goes to a `TAG` named `IO`.
+3. A `B31` with an `ALU_SUM` tag on its input, into a `TAG` named `IO`.
 
 Then the write signals:
 
@@ -43,7 +43,7 @@ $tty_wr = $is_s_instr && $io && $addr[2];
 
 ## Output: `OUT`
 
-`OUT` is a register the program writes and a screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `400`.
+`OUT` is a register the program writes and a screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
 
 1. In the monitor area, a `MUX2X32`. Its `I1` gets a `SRC2_VALUE` tag, and its `S` an `OUT_W` tag.
 2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Wire its `Q` back to the mux's `I0`, and to a `32-BIT NUMBER SCREEN` named `OUT`.
@@ -58,7 +58,7 @@ The game's `TEXT SCREEN` prints a letter each time its clock rises while its wri
 2. A `32-BIT SPLITTER` at `PINS OF 8` with a `SRC2_VALUE` tag on its input. Its low byte goes to the screen's `LETTER`.
 3. On the screen, a `TTY_W` tag on `WRITE`, a `CLK` tag on `CLOCK`, and an `RST` tag on `CLEAR`.
 
-A store to `404` prints the low byte of `rs2`, and ignores the rest. Reset clears the screen.
+A store to `FFFFFFF4` prints the low byte of `rs2`, and ignores the rest. Reset clears the screen.
 
 ## Input: `IN` and the load mux
 
@@ -82,11 +82,11 @@ The game's `KEYBOARD` keeps a line of the keys typed into it. `CODE` is the ASCI
 2. A `MUX2X32` with a fixed `32-BIT NUMBER DIAL` named `1`, set to 1, on its `I1`, nothing on `I0`, and the keyboard's `READY` on `S`. Its `OUT` goes to the `MUX4X32`'s `I2`.
 3. A `32-BIT SPLITTER` at `PINS OF 8`. Click `FLIP F` on its card, so it joins bytes into a word. `CODE` goes on its low byte, and its output on the `MUX4X32`'s `I3`.
 
-A load from `40C` reads the key, and then the keyboard has to move on. Wiring the load straight to `NEXT` would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until that edge:
+A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Wiring the load straight to `NEXT` would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until that edge:
 
 4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`. A `CLK` tag on its `CLK`, and its `Q` to the keyboard's `NEXT`.
 
-The `DFF`'s `Q` rises at the same edge that writes the key into the register, and falls at the next edge. Two loads from `40C` in a row keep `Q` at 1, with no new rising edge between them, so the second one reads the same key again. Read `READY` between them, as the program below does.
+The `DFF`'s `Q` rises at the same edge that writes the key into the register, and falls at the next edge. Two loads from `FFFFFFFC` in a row keep `Q` at 1, with no new rising edge between them, so the second one reads the same key again. Read `READY` between them, as the program below does.
 
 ## A program that uses them
 
@@ -95,31 +95,31 @@ Write this in `IMEM`'s `ASM` tab in place of the test program. Keep a copy of th
 ```
 # Print HI, then copy IN to OUT and print each key typed.
     addi x10, x0, 72        # H
-    sw x10, 1028(x0)        # to the text screen
+    sw x10, -12(x0)         # to the text screen
     addi x10, x0, 73        # I
-    sw x10, 1028(x0)
+    sw x10, -12(x0)
 loop:
-    lw x11, 1024(x0)        # IN
-    sw x11, 1024(x0)        # to OUT
-    lw x12, 1032(x0)        # READY
+    lw x11, -16(x0)         # IN
+    sw x11, -16(x0)         # to OUT
+    lw x12, -8(x0)          # READY
     beq x12, x0, loop       # no key waiting
-    lw x13, 1036(x0)        # the key
-    sw x13, 1028(x0)        # to the text screen
+    lw x13, -4(x0)          # the key
+    sw x13, -12(x0)         # to the text screen
     jal x0, loop
 ```
 
 | Address | Instruction | |
 |---|---|---|
 | `00` | `04800513` | `addi x10, x0, 72` |
-| `04` | `40A02223` | `sw x10, 1028(x0)` |
+| `04` | `FEA02A23` | `sw x10, -12(x0)` |
 | `08` | `04900513` | `addi x10, x0, 73` |
-| `0C` | `40A02223` | `sw x10, 1028(x0)` |
-| `10` | `40002583` | `loop: lw x11, 1024(x0)` |
-| `14` | `40B02023` | `sw x11, 1024(x0)` |
-| `18` | `40802603` | `lw x12, 1032(x0)` |
+| `0C` | `FEA02A23` | `sw x10, -12(x0)` |
+| `10` | `FF002583` | `loop: lw x11, -16(x0)` |
+| `14` | `FEB02823` | `sw x11, -16(x0)` |
+| `18` | `FF802603` | `lw x12, -8(x0)` |
 | `1C` | `FE060AE3` | `beq x12, x0, loop` |
-| `20` | `40C02683` | `lw x13, 1036(x0)` |
-| `24` | `40D02223` | `sw x13, 1028(x0)` |
+| `20` | `FFC02683` | `lw x13, -4(x0)` |
+| `24` | `FED02A23` | `sw x13, -12(x0)` |
 | `28` | `FE9FF06F` | `jal x0, loop` |
 
 Reset the program and step it. After four cycles the text screen shows `HI`. Set the `IN` dial, and `OUT` follows it within four cycles. Click `PLAY` on the clock, press `K`, and type: each key appears on the text screen after `HI`.
