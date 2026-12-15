@@ -26,7 +26,30 @@ def io_decode(addr, is_s, is_load):
     return {"IO": io, "MEM_W": int(is_s and not io), "OUT_W": int(is_s and io and not a2),
             "TTY_W": int(is_s and io and a2), "KBD_RD": int(is_load and io and a3 and a2), "DEV": dev}
 
-def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True):
+def store_bytes(d, f3, a):
+    """STORE_BYTES: the store data on every lane it may go to, and E, the lanes to write."""
+    f0, f1, a0, a1 = f3 & 1, f3 >> 1 & 1, a & 1, a >> 1 & 1
+    b, h = d & 0xFF, d & 0xFFFF
+    q = d if f1 else (h * 0x10001 if f0 else b * 0x01010101)
+    e = 0
+    for i in range(4):
+        m1 = a1 == i >> 1; m0 = a0 == i & 1
+        e |= int(f1 or (m1 and (f0 or m0))) << i
+    return q, e
+
+def load_bytes(q, f3, a):
+    """LOAD_BYTES: the byte, halfword, or word at the address, extended to 32 bits."""
+    f0, f1, f2, a0, a1 = f3 & 1, f3 >> 1 & 1, f3 >> 2 & 1, a & 1, a >> 1 & 1
+    by = [q >> 8 * i & 0xFF for i in range(4)]
+    half_lo, half_hi = (by[2], by[3]) if a1 else (by[0], by[1])
+    byte = half_hi if a0 else half_lo
+    fill_b = 0xFF if (byte >> 7 and not f2) else 0
+    fill_h = 0xFF if (half_hi >> 7 and not f2) else 0
+    word_b = byte | fill_b << 8 | fill_b << 16 | fill_b << 24
+    word_h = half_lo | half_hi << 8 | fill_h << 16 | fill_h << 24
+    return [word_b, word_h, q, 0][f1 << 1 | f0]
+
+def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True, lanes=False):
     rom = [w for _, w in prog] + [0] * (words - len(prog))
     mem = list(ram or []) + [0] * (words - len(ram or []))
     pc, rf, rows = 0, [0] * 32, []
@@ -41,14 +64,24 @@ def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=Tru
         res = R.result(o, d2, t["IS_S"], im, pc4, br_tgt)
         io = io_decode(o["SUM"], t["IS_S"], d2["IS_LOAD"])
         dev_data = [dial, 0, int(bool(keys)), keys[0] if keys else 0][io["DEV"]]
-        ld = dev_data if io["IO"] else mem[(o["SUM"] >> 2) % words]
+        word = mem[(o["SUM"] >> 2) % words]
+        f3 = fn["FUNCT3"]
+        if lanes: word = load_bytes(word, f3, o["SUM"] & 3)
+        ld = dev_data if io["IO"] else word
         wd = ld if d2["IS_LOAD"] else res
         we = M.wr_en(w)
         tb = M.taken_br(s1, s2, d)
         nxt = br_tgt if (tb or d2["IS_JAL"]) else pc4
         if d2["IS_JALR"]: nxt = o["SUM"]
         rows.append(dict(pc=pc, instr=w, s1=s1, s2=s2, res=res, ld=ld, nxt=nxt, **io))
-        if io["MEM_W"]: mem[(o["SUM"] >> 2) % words] = s2
+        if io["MEM_W"]:
+            k = (o["SUM"] >> 2) % words
+            if lanes:
+                q, e = store_bytes(s2, f3, o["SUM"] & 3)
+                mask = sum(0xFF << 8 * i for i in range(4) if e >> i & 1)
+                mem[k] = mem[k] & ~mask & M32 | q & mask
+            else:
+                mem[k] = s2
         if io["OUT_W"]: out.append(s2)
         if io["TTY_W"]: tty.append(s2 & 0xFF)
         if we: rf[f["RD"] & 31] = wd

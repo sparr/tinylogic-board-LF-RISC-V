@@ -178,7 +178,8 @@ Proposed outline. Each chapter builds chips on a bench (toggles or number dials 
 
 16. **Peripherals.** Memory-mapped I/O on address bit 31 (a `B31`), so memory can grow without moving the devices; devices on bits 3 and 2, reached in one instruction as negative offsets from `x0`: `NUMBER_SCREEN` (a register on a number screen) and `IO_DIAL` at `FFFFFFF0` (`-16(x0)`), the text screen at `FFFFFFF4`, the keyboard's `READY` and key at `FFFFFFF8` and `FFFFFFFC`. A later decode of bits 31 to 28 as 16 regions can keep region `F` for I/O. A program prints `HI`, copies `IO_DIAL` to `NUMBER_SCREEN`, and echoes keys. The devices sit in two new areas, I/O inputs and I/O outputs, apart from the controls and the monitor; their logic is in an I/O area near `DMEM`.
 17. **Speed.** PATH FAST and why, the core at MAX running a counting loop on `NUMBER_SCREEN`, read from the clock card's `REALLY`, and what sets the speed. Result (2026-12-15): Sparr's finished core with the chapter 16 peripherals except the keyboard runs the counting loop at about 3.5 MHz.
-18. **Compiled programs.** Clang for `rv32i`, a linker script (code at 0, stack in `DMEM` at `10000`), `.word` lines for the `ASM` tab, and a Fibonacci printer that needs no data memory contents. The fuller toolchain is under "At the end" below.
+18. **Bytes and halfwords.** `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh`: `DMEM` set to `WRITES BY BYTE` with its `E` pin, a `STORE_BYTES` chip (data copied to every lane, lane enables from `funct3` and address bits 1 and 0) and a `LOAD_BYTES` chip (byte and half select, sign or zero fill). Added because compilers emit byte and halfword accesses even for programs with only 32-bit types. Test program and results from `lab/cpu/periph.py` with `lanes=True`.
+19. **Compiled programs.** Clang for `rv32i`, a linker script (code at 0, stack in `DMEM` at `10000`), `.word` lines for the `ASM` tab, and a Fibonacci printer that needs no data memory contents. The fuller toolchain is under "At the end" below.
 
 ## At the end (optional)
 
@@ -186,7 +187,7 @@ After the core runs the course's programs. None of this is scheduled; the order 
 
 **A compiler for the core.** Goal: write a program in C (or another language with a RISC-V backend), compile it with an existing compiler, and run it on the core, not only programs from the in-game assembler. GCC and Clang both target plain RV32I (`-march=rv32i -mabi=ilp32`, with no M, A, F, or C extensions), and they call library routines for multiply and divide, so most of the core already fits. What it needs:
 
-- **Byte and halfword loads and stores** (the first optional add-on below). Compiled code uses `lb`, `lbu`, `lh`, `lhu`, `sb`, and `sh` for `char` and `short`, which the course core runs as word accesses, silently wrong. The alternative, restricting programs to 32-bit types, is fragile, since the compiler emits byte accesses on its own (string literals, struct packing, `memcpy`).
+- **Byte and halfword loads and stores**: chapter 18. Compiled code uses `lb`, `lbu`, `lh`, `lhu`, `sb`, and `sh` for `char` and `short`, which the course core runs as word accesses, silently wrong. The alternative, restricting programs to 32-bit types, is fragile, since the compiler emits byte accesses on its own (string literals, struct packing, `memcpy`).
 - **A decision for `ecall`, `ebreak`, and `fence`.** The core ignores them. A compiled program needs at most a way to stop (a store to a `DONE` address, or `ebreak` decoded as a halt).
 - **A memory map and a linker script.** The core has separate instruction and data memories. The simplest map loads the whole image into both, so constants and initialized data are where loads look for them; the stack starts at the top of data memory, and I/O sits at addresses no memory answers. A small start-up routine sets the stack pointer, clears `.bss`, and calls `main`.
 - **A way into the game's memories.** Options: the compiler's assembly output pasted into the ASM tab, if the game's RISC-V syntax accepts it (`.data`, labels, pseudo-instructions); the image as data through the BYTES instruction set or the HEX tab; or a mod writing the image with the `memory` engine op. To be tried.
@@ -195,7 +196,7 @@ After the core runs the course's programs. None of this is scheduled; the order 
 
 **Other add-ons:**
 
-- **Byte and halfword loads and stores:** byte lanes and sign extension.
+- **Byte and halfword loads and stores:** now chapter 18.
 - **One memory for instructions and data,** with the `two-way memory 64kx8` part or lanes of it, so a program can read its own code as data and write code.
 - **Trap on what the core does not run** (illegal instructions, `ecall`, `ebreak`), with the few machine-mode CSRs that needs; then a cycle counter (`rdcycle`) and a timer.
 - **RV32M:** multiply and divide, as a multi-cycle unit that stalls the core, or a single-cycle multiplier if the gate count and speed allow.
@@ -221,7 +222,7 @@ Intentionally skipped (2026-12-15). The guide's tables come from Python models o
 2. Done: Sparr built chapters 1 to 11 in the game and ran the sum program.
 3. Intentionally skipped: the per-chapter Verilog, the equivalence proofs, and the counts (see "The reference build").
 4. Chapters 12 to 15 are drafted.
-5. Chapters 16 to 18 are drafted (2026-12-15), not yet built in the game. Their programs are checked with `llvm-mc` and run on `lab/cpu/periph.py`; the C example and its tools are in `lab/c/`. Untested in the game: the text screen and keyboard pins' behavior, whether the keyboard keeps PATH FAST, and `.word` lines in a 32-bit `ROM`'s `ASM` tab. The finished core's speed is not measured yet.
+5. Chapters 16 to 19 are drafted (2026-12-15), not yet built in the game; Sparr has built chapter 16 apart from the keyboard, and measured chapter 17. Their programs are checked with `llvm-mc` and run on `lab/cpu/periph.py`; the C example and its tools are in `lab/c/`. Untested in the game: the text screen and keyboard pins' behavior, whether the keyboard keeps PATH FAST, and `.word` lines in a 32-bit `ROM`'s `ASM` tab. Also untested: `DMEM`'s `BY BYTE` mode and its `E` pin, and hex numbers in `li`.
 
 ## For the next full revision
 

@@ -37,6 +37,7 @@ Beyond the course:
 
 16. [Peripherals](peripherals.md): memory-mapped I/O: a number screen, a text screen, a dial, and the keyboard.
 17. [Speed](speed.md): the fast path, the CPU at full speed, and what sets the limit.
-18. [Compiled programs](compiled.md): C, compiled with Clang, running on your CPU.
+18. [Bytes and halfwords](bytes.md): `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh`, with byte writes in `DMEM`.
+19. [Compiled programs](compiled.md): C, compiled with Clang, running on your CPU.
 
-Chapters 16 to 18 are drafts, not yet built in the game.
+Chapters 16 to 19 are drafts, not yet built in the game.

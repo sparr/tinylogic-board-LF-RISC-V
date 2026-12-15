@@ -6,11 +6,10 @@ Every program so far was written in assembly, one instruction at a time. Real pr
 
 ## What the CPU can run
 
-The CPU runs 31 of RV32I's 47 instructions. A compiler for plain RV32I uses the others for only a few things, so a C program for this CPU follows three rules:
+With [Bytes and halfwords](bytes.md), the CPU runs 37 of RV32I's 47 instructions. The other ten are system instructions, which a compiled program for a computer with no operating system does not use. A C program for this CPU follows two rules:
 
-- **Only 32-bit numbers:** `int`, `unsigned`, and pointers. No `char` or `short`, and so no strings: the compiler handles those with byte and halfword loads and stores, which this CPU runs as whole words, with the wrong results.
 - **No multiplication or division.** RV32I has no instructions for them, so the compiler calls library functions instead, and there is no library here.
-- **No constants or variables outside functions**, such as tables or strings, unless the program sets them itself. They would have to be in the data memory before the program starts, and nothing puts them there. Variables inside functions are fine: they live in registers, or on the stack in the data memory.
+- **No constants or variables outside functions**, such as tables or strings in quotes, unless the program sets them itself. They would have to be in the data memory before the program starts, and nothing puts them there. Variables inside functions are fine: they live in registers, or on the stack in the data memory.
 
 ## The memory map
 
@@ -76,7 +75,7 @@ int main(void) {
 
 - `NUMBER_SCREEN` and `TEXT_SCREEN` are the devices' addresses, used as variables. `volatile` tells the compiler that every write matters, so it can't skip one or combine them.
 - `_start` is the first instruction at address 0. It sets the stack pointer, `sp`, calls `main`, and then loops forever, like `done` in the test program.
-- `'0' + d` is a number, 48 plus `d`, not a string, so it obeys the rules above.
+- `'0' + d` is a number, 48 plus `d`, not a string, so it needs nothing in the data memory.
 - When a sum no longer fits in 32 bits, it wraps around to a smaller number, and the loop stops.
 
 ## Compiling
@@ -163,8 +162,7 @@ The text screen fills with the sequence in hex (the lines are broken here to fit
 
 ## Further
 
-The rules above come from what the CPU leaves out, and each one can be lifted:
+The rules above come from what the CPU and its memories leave out, and each one can be lifted:
 
-- **Byte and halfword loads and stores** take byte lanes in `DMEM`, and a sign extension for `lb` and `lh`. With them, programs can use `char` and strings.
 - **Multiplication** can be a C function, `__mulsi3`, made of shifts and adds, which the compiler calls for every `*`. Or the CPU can do it, as the RV32M extension does.
 - **Data before the program starts** can be written into `DMEM`'s own `ASM` tab, the same way as the program into `IMEM`.
