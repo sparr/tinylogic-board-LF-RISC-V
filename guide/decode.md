@@ -69,13 +69,13 @@ Make the chip `MATCH`, then clear the bench.
 
 Eight `MATCH`s, one per bit, and an `AND` of their eight `OK`s: two `NAND3`s and a `NAND` are each 0 when all their inputs are 1, and a `NOR3` is 1 when all three of those are 0.
 
-1. Place `8-BIT NUMBER DIAL`s `A`, `P`, and `M` in a column on the left, and a `BIT LIGHT` named `OUT` on the right.
+1. Place `8-BIT NUMBER DIAL`s `A`, `P`, and `M` in a column on the left, and a `BIT LIGHT` named `OK` on the right.
 2. An `8-BIT SPLITTER` on each dial.
 3. Eight `MATCH`s in a column, for bits 0 to 7. `MATCH` number n takes bit n of `A`, `P`, and `M` on its `A`, `P`, and `M`. Their outputs are `OK0` to `OK7`.
 4. A `NAND3` on `OK0`, `OK1`, and `OK2`, a `NAND3` on `OK3`, `OK4`, and `OK5`, and a `NAND` on `OK6` and `OK7`.
-5. A `NOR3` on the outputs of those three, into `OUT`.
+5. A `NOR3` on the outputs of those three, into `OK`.
 
-| `A` | `P` | `M` | `OUT` |
+| `A` | `P` | `M` | `OK` |
 |---|---|---|---|
 | `13` | `13` | `FF` | 1 |
 | `33` | `13` | `FF` | 0 |
@@ -93,13 +93,13 @@ Make the chip `MATCH8`, then clear the bench.
 
 The patterns the CPU needs are up to 11 bits, so `MATCH16` matches 16. It takes `A`, `P`, and `M` like `MATCH8`, 16 bits each.
 
-1. Place `16-BIT NUMBER DIAL`s named `A`, `P`, and `M` in a column on the left, and a `BIT LIGHT` named `OUT` on the right.
+1. Place `16-BIT NUMBER DIAL`s named `A`, `P`, and `M` in a column on the left, and a `BIT LIGHT` named `OK` on the right.
 2. A `16-BIT SPLITTER` on each dial, changed from `PINS OF 1` to `PINS OF 8` (two bytes).
 3. A `MATCH8` for the low byte: the low bytes of `A`, `P`, and `M` on its `A`, `P`, and `M`.
 4. A `MATCH8` for the high byte: the high bytes of `A`, `P`, and `M` on its `A`, `P`, and `M`.
-5. An `AND` on the two `MATCH8`s' `OUT`s, into `OUT`.
+5. An `AND` on the two `MATCH8`s' `OK`s, into `OK`.
 
-| `A` | `P` | `M` | `OUT` |
+| `A` | `P` | `M` | `OK` |
 |---|---|---|---|
 | `0013` | `0013` | `03FF` | 1 |
 | `0413` | `0013` | `03FF` | 1 |
