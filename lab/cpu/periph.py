@@ -30,9 +30,9 @@ def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=Tru
     rom = [w for _, w in prog] + [0] * (words - len(prog))
     mem = list(ram or []) + [0] * (words - len(ram or []))
     pc, rf, rows = 0, [0] * 32, []
-    out, tty, keys, kbd_next = [], [], list(keys), 0
+    out, tty, keys, kbd_next, prev_next = [], [], list(keys), 0, 0
     for _ in range(cycles):
-        if kbd_next and keys: keys.pop(0)          # NEXT rose this cycle, before its end: the keyboard moves on
+        if kbd_next and keys and not prev_next: keys.pop(0)   # NEXT rose at this cycle's start
         w = rom[(pc >> 2) % words]
         f = M.fields(w); d = M.decode(w); t = M.instr_type(w); d2 = R.decode2(w); fn = R.funct(w); im = M.imm(w)
         s1, s2 = rf[f["RS1"] & 31], rf[f["RS2"] & 31]
@@ -52,7 +52,7 @@ def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=Tru
         if io["OUT_W"]: out.append(s2)
         if io["TTY_W"]: tty.append(s2 & 0xFF)
         if we: rf[f["RD"] & 31] = wd
-        kbd_next = io["KBD_RD"]                    # the DFF and AND(Q, NOT CLK): NEXT pulses mid-way through the next cycle
+        prev_next, kbd_next = kbd_next, io["KBD_RD"]   # the DFF: NEXT is Q, 1 for the cycle after a key load
         pc = nxt
         if stop_at_done and nxt == rows[-1]["pc"]: break
     return rows, rf, mem, out, tty
