@@ -96,7 +96,7 @@ A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Driv
 
 4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`. A `CLK` tag on its `CLK`, and its `Q` to a `KBD_NEXT` tag.
 
-The `DFF`'s `Q` rises at the same edge that writes the key into the register, and the keyboard moves on to the next key. `Q` falls at the next edge, unless that cycle is another load from `FFFFFFFC`. Then `Q` stays at 1, `NEXT` sees no new rising edge, and the second load gets the same key again. A program checks `READY` before each key anyway, to see whether there is one, and that load between the two keeps them apart.
+The `DFF`'s `Q` rises at the same edge that writes the key into the register, and the keyboard moves on to the next key. `Q` falls at the next edge, unless that cycle is another load from `FFFFFFFC`. That second load gets the next key, but `Q` stays at 1, so `NEXT` sees no new rising edge, and the keyboard does not move on again. Four keys loaded in four cycles in a row read as `A`, `B`, `B`, `B`. A program checks `READY` before each key anyway, to see whether there is one, and that load between keys lets `Q` fall.
 
 `NEXT` counts as a clock pin, so it has to come straight from a flip-flop. Shortening the pulse with the clock, such as `AND(Q, NOT CLK)`, would let back-to-back loads work, but it is "a clock pin fed through logic", and the game drops the whole CPU to the slow path.
 
