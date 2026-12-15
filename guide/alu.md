@@ -78,14 +78,14 @@ Make the chip `SHL32`, then clear the bench.
 
 Shifting right is the mirror image: each pin moves one place up the joiner, toward bit 0, and the top group is filled in. For `srl` and `srli` it is filled with 0s. For `sra` and `srai` it is filled with copies of the sign bit, so a negative number stays negative: -4 shifted right by 1 is -2. That is what the course's 64-bit `$sext_src1` does.
 
-The fill is a word of all 0s or all 1s, and each stage takes its top group from it: 1 bit for the shift by 1, 2 bits for the shift by 2, and so on up to 16. Every bit of the fill is the same, so a chain of splitters can halve it again and again, keeping one half for a stage and splitting the other.
+Each stage fills its top group: 1 bit for the shift by 1, 2 bits for the shift by 2, and so on up to 16. Every bit of the fill is the same, 1 only when `A` is negative and the shift is arithmetic, so the fill starts as that one bit and doubles: a joiner with the bit on both pins makes 2 bits, a joiner with those on both pins makes 4, and so on.
 
 1. Place `32-BIT NUMBER DIAL`s named `A` and `B` and a `TOGGLE` named `ARITH` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
-2. The fill: a `B31` on `A`, and an `AND` on its `B31` and `ARITH`. A `MUX2X32` with nothing on `I0`, a fixed `32-BIT NUMBER DIAL` named `-1`, set to `FFFFFFFF`, on `I1`, and the `AND` on `S`. Its `OUT` is the fill.
-3. The pieces of the fill: a `32-BIT SPLITTER` at `PINS OF 16` on the mux's `OUT`. One of its two pins is the 16-bit piece; on the other, a `16-BIT SPLITTER` at `PINS OF 8`. In the same way, one of its pins is the 8-bit piece and the other goes to an `8-BIT SPLITTER` at `PINS OF 4`, then a `4-BIT SPLITTER` at `PINS OF 2`, then a `2-BIT SPLITTER`, whose two pins are 1 bit each.
+2. The fill: a `B31` on `A`, and an `AND` on its `B31` and `ARITH`. The `AND` is the 1-bit fill.
+3. The wider fills: a `2-BIT SPLITTER`, flipped, with the `AND` on both pins, is the 2-bit fill. A `4-BIT SPLITTER`, flipped, at `PINS OF 2`, with the 2-bit fill on both pins, is the 4-bit fill. The same with an `8-BIT SPLITTER` at `PINS OF 4` and a `16-BIT SPLITTER` at `PINS OF 8` makes the 8- and 16-bit fills.
 4. The same two splitters on `B` as in `SHL32`, for the amount to shift by.
-5. The shift by 1: a `32-BIT SPLITTER` on `A` and a flipped one to join, both at `PINS OF 1`. Wire each of the splitter's pins but the first to the joiner pin one place above it: `Shift+W`, a box around the splitter's bottom 31 pins, a box around the joiner's top 31 pins, and `Enter`. Then the fill's 1-bit piece on the joiner's bottom pin, bit 31. A `MUX2X32` with `A` on `I0`, the joiner on `I1`, and `B`'s bit 0 (`1`) on `S`.
-6. The shifts by 2, 4, 8, and 16: the same, each on the last mux's `OUT`, with the splitter and the joiner at `PINS OF 2`, `4`, `8`, and `16`, the fill's 2-, 4-, 8-, and 16-bit pieces on the joiner's bottom pin, and `B`'s bits 1 to 4 (`2` to `16`) on their `S`. The last mux's `OUT` goes into `OUT`.
+5. The shift by 1: a `32-BIT SPLITTER` on `A` and a flipped one to join, both at `PINS OF 1`. Wire each of the splitter's pins but the first to the joiner pin one place above it: `Shift+W`, a box around the splitter's bottom 31 pins, a box around the joiner's top 31 pins, and `Enter`. Then the 1-bit fill on the joiner's bottom pin, bit 31. A `MUX2X32` with `A` on `I0`, the joiner on `I1`, and `B`'s bit 0 (`1`) on `S`.
+6. The shifts by 2, 4, 8, and 16: the same, each on the last mux's `OUT`, with the splitter and the joiner at `PINS OF 2`, `4`, `8`, and `16`, the 2-, 4-, 8-, and 16-bit fills on the joiner's bottom pin, and `B`'s bits 1 to 4 (`2` to `16`) on their `S`. The last mux's `OUT` goes into `OUT`.
 
 The fill comes from the sign of `A` as it comes in. Each stage keeps that sign in bit 31, so it is the same for all five.
 
