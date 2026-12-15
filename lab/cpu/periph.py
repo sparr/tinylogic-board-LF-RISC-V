@@ -3,12 +3,12 @@
 Address bit 31 picks I/O instead of data memory, and bits 3 and 2 pick the device. With x0 as the
 base, a negative offset reaches each one in a single instruction (-16(x0) is FFFFFFF0):
 
-    FFFFFFF0  write: OUT, a 32-bit register on a number screen   read: IN, a 32-bit dial
+    FFFFFFF0  write: IO_SCREEN, a 32-bit register on a number screen   read: IO_DIAL, a 32-bit dial
     FFFFFFF4  write: the text screen, the low byte as a letter
     FFFFFFF8  read: the keyboard's READY, 1 while a key is waiting
     FFFFFFFC  read: the keyboard's letter code; the next cycle moves the keyboard on to the next key
 
-Writes are told apart by bit 2 alone, so OUT also answers at FFFFFFF8 and the text screen at FFFFFFFC.
+Writes are told apart by bit 2 alone, so IO_SCREEN also answers at FFFFFFF8 and the text screen at FFFFFFFC.
 
 usage: periph.py [program.s]   with no program, runs chapter 16's program with two keys typed
 
@@ -59,7 +59,7 @@ def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=Tru
 
 
 def hi_prog():
-    """Chapter 16's program: HI on the text screen, then copy IN to OUT and echo keys."""
+    """Chapter 16's program: HI on the text screen, then copy IO_DIAL to IO_SCREEN and echo keys."""
     p = []
     def a(t, w): p.append((t, w))
     a("addi x10, x0, 72", R.i(0, 10, 0, 72))
@@ -92,7 +92,7 @@ if __name__ == "__main__":
         rows, rf, mem, out, tty = run(P, cycles=100000)
         print(f"{len(rows)} cycles, PC held at {rows[-1]['pc']:X}")
         print("screen:", "".join(chr(c) for c in tty))
-        print("OUT:", f"{out[-1]:08X}" if out else "never written")
+        print("IO_SCREEN:", f"{out[-1]:08X}" if out else "never written")
         sys.exit()
     P = hi_prog()
     for k, (t, w) in enumerate(P): print(f"| {k} | `{4*k:02X}` | `{w:08X}` | `{t}` |")

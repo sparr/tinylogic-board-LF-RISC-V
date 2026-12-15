@@ -1,7 +1,7 @@
 /* Fibonacci numbers in hex on the text screen, until they no longer fit in 32 bits. */
 
-#define OUT (*(volatile unsigned *)0xFFFFFFF0)
-#define SCREEN (*(volatile unsigned *)0xFFFFFFF4)
+#define IO_SCREEN (*(volatile unsigned *)0xFFFFFFF0)
+#define TEXT_SCREEN (*(volatile unsigned *)0xFFFFFFF4)
 
 __attribute__((naked, section(".text.start"))) void _start(void) {
     __asm__("li sp, 0x10400\n"
@@ -15,16 +15,16 @@ static void print_hex(unsigned n) {
         shift -= 4;
     for (; shift >= 0; shift -= 4) {
         unsigned d = (n >> shift) & 15;
-        SCREEN = d < 10 ? '0' + d : 'A' - 10 + d;
+        TEXT_SCREEN = d < 10 ? '0' + d : 'A' - 10 + d;
     }
 }
 
 int main(void) {
     unsigned a = 0, b = 1;
     while (b >= a) {
-        OUT = b;
+        IO_SCREEN = b;
         print_hex(b);
-        SCREEN = ' ';
+        TEXT_SCREEN = ' ';
         unsigned next = a + b;
         a = b;
         b = next;

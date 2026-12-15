@@ -12,27 +12,36 @@ This chapter makes bit 31, the top bit, the I/O bit. An address with bit 31 set 
 
 | Address | `lw` reads | `sw` writes |
 |---|---|---|
-| `FFFFFFF0` | `IN`, a 32-bit dial | `OUT`, a 32-bit register shown on a number screen |
+| `FFFFFFF0` | `IO_DIAL`, a 32-bit dial | `IO_SCREEN`, a 32-bit register shown on a number screen |
 | `FFFFFFF4` | 0 | the text screen: prints the low byte as a letter |
 | `FFFFFFF8` | the keyboard's `READY`: 1 while a key is waiting | |
 | `FFFFFFFC` | the keyboard's next key, which it then drops | |
 
-A load or store's immediate is 12 bits, -2048 to 2047, and the CPU sign-extends it to 32 bits before adding it, as [Decode](decode.md) built `IMM`. With `x0` as the base, a negative immediate gives an address at the very top: -16 is `FFFFFFF0`. So one instruction reaches each device: `sw x10, -16(x0)` writes `x10` to `OUT`.
+A load or store's immediate is 12 bits, -2048 to 2047, and the CPU sign-extends it to 32 bits before adding it, as [Decode](decode.md) built `IMM`. With `x0` as the base, a negative immediate gives an address at the very top: -16 is `FFFFFFF0`. So one instruction reaches each device: `sw x10, -16(x0)` writes `x10` to `IO_SCREEN`.
 
-The decoding is partial, as in many small computers: any address with bit 31 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `FFFFFFF8` also goes to `OUT`. Programs simply use the addresses in the table.
+The decoding is partial, as in many small computers: any address with bit 31 set reaches a device, whatever its other bits are, and a write uses only bit 2. A store to `FFFFFFF8` also goes to `IO_SCREEN`. Programs simply use the addresses in the table.
+
+## Two new areas
+
+The devices are for the programs, not for working and watching the CPU, so they get two areas of their own on the main board, apart from the controls and the monitor:
+
+- **I/O inputs**, above the controls: the devices a program reads.
+- **I/O outputs**, above the monitor: the devices a program writes.
+
+Each device there sits on tags and nothing else. The logic that connects them goes with the CPU, in an **I/O** area near `DMEM`, starting with the address decode.
 
 ## The address decode
 
-On the main board, near `DMEM`:
+In the I/O area:
 
 1. A `32-BIT SPLITTER` at `PINS OF 8`, with an `ALU_SUM` tag on its input.
-2. An `8-BIT SPLITTER` on its low byte. Its bit 2 goes to a `TAG` named `A2`, and its bit 3 to a `TAG` named `A3`.
+2. An `8-BIT SPLITTER` on its low byte. Its bit 2 goes to a `TAG` named `A2`, and its bit 3 to a `TAG` named `A3`. A `NOT` on `A2` goes to a `TAG` named `/A2`.
 3. A `B31` with an `ALU_SUM` tag on its input, into a `TAG` named `IO`.
 
 Then the write signals:
 
 4. A `NOT` on an `IO` tag, and an `AND` of that with an `IS_S` tag, into a `TAG` named `MEM_W`. At `DMEM`, replace the `IS_S` tag on its write with a `MEM_W` tag, so a store to a device leaves the memory alone.
-5. An `AND3` of `IS_S`, `IO`, and a `NOT` of `A2`, into a `TAG` named `OUT_W`.
+5. An `AND3` of `IS_S`, `IO`, and `/A2`, into a `TAG` named `OUT_W`.
 6. An `AND3` of `IS_S`, `IO`, and `A2`, into a `TAG` named `TTY_W`.
 
 ```
@@ -41,32 +50,32 @@ $out_wr = $is_s_instr && $io && !$addr[2];
 $tty_wr = $is_s_instr && $io && $addr[2];
 ```
 
-## Output: `OUT`
+## Output: `IO_SCREEN`
 
-`OUT` is a register the program writes and a screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
+`IO_SCREEN` is a register the program writes and a number screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
 
-1. In the monitor area, a `MUX2X32`. Its `I1` gets a `SRC2_VALUE` tag, and its `S` an `OUT_W` tag.
-2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Wire its `Q` back to the mux's `I0`, and to a `32-BIT NUMBER SCREEN` named `OUT`.
+1. In the I/O area, a `MUX2X32`. Its `I1` gets a `SRC2_VALUE` tag, and its `S` an `OUT_W` tag.
+2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Its `Q` goes to a `32-BIT TAG` named `IO_SCREEN`, and back to the mux's `I0`, either by wire or by another `IO_SCREEN` tag.
+3. In the I/O outputs area, a `32-BIT NUMBER SCREEN` named `IO_SCREEN` on an `IO_SCREEN` tag.
 
-`OUT` keeps the last value a program wrote, until the next write. It has no reset, so it may show anything until the first write.
+`IO_SCREEN` keeps the last value a program wrote, until the next write. It has no reset, so it may show anything until the first write.
 
 ## Output: the text screen
 
 The game's `TEXT SCREEN` prints a letter each time its clock rises while its write pin is 1, the same as a memory write. The letter is an 8-bit number in ASCII, the code almost every computer uses: 65 is `A`, 48 is `0`, and 32 is a space.
 
-1. In the monitor area, a `TEXT SCREEN`.
-2. A `32-BIT SPLITTER` at `PINS OF 8` with a `SRC2_VALUE` tag on its input. Its low byte goes to the screen's `LETTER`.
-3. On the screen, a `TTY_W` tag on `WRITE`, a `CLK` tag on `CLOCK`, and an `RST` tag on `CLEAR`.
+1. In the I/O area, a `32-BIT SPLITTER` at `PINS OF 8` with a `SRC2_VALUE` tag on its input. Its low byte goes to an `8-BIT TAG` named `TTY_LETTER`.
+2. In the I/O outputs area, a `TEXT SCREEN`, with a `TTY_LETTER` tag on `LETTER`, `TTY_W` on `WRITE`, `CLK` on `CLOCK`, and `RST` on `CLEAR`.
 
 A store to `FFFFFFF4` prints the low byte of `rs2`, and ignores the rest. Reset clears the screen.
 
-## Input: `IN` and the load mux
+## Input: `IO_DIAL` and the load mux
 
 A load from a device has to put the device's value on `LD_DATA` in place of the memory's. A `MUX4X32` picks the device with bits 3 and 2, and a `MUX2X32` picks between it and the memory with `IO`.
 
-1. In the controls area, a `32-BIT NUMBER DIAL` named `IN`, set to `HEX`, wired to a `32-BIT TAG` named `IN`.
-2. Near `DMEM`, a `MUX4X32` with an `IN` tag on `I0`, `A2` on `S0`, and `A3` on `S1`. Leave `I1` empty: the text screen can't be read, and an empty input is 0. `I2` and `I3` are for the keyboard, below. Its `OUT` goes to a `32-BIT TAG` named `IO_DATA`.
-3. At `DMEM`, delete the wire from its data out to the `LD_DATA` tag. Put a `MUX2X32` there, with the data out on `I0`, an `IO_DATA` tag on `I1`, and an `IO` tag on `S`. Its `OUT` goes to the `LD_DATA` tag.
+1. In the I/O inputs area, a `32-BIT NUMBER DIAL` named `IO_DIAL`, set to `HEX`, wired to a `32-BIT TAG` named `IO_DIAL`.
+2. In the I/O area, a `MUX4X32` with an `IO_DIAL` tag on `I0`, `A2` on `S0`, and `A3` on `S1`. Leave `I1` empty: the text screen can't be read, and an empty input is 0. `I2` and `I3` are for the keyboard, below. Its `OUT` goes to a `32-BIT TAG` named `IO_DATA`.
+3. At `DMEM`, delete the tag on its data out. Put a `MUX2X32` there, with the data out on `I0`, an `IO_DATA` tag on `I1`, and an `IO` tag on `S`. Its `OUT` goes to an `LD_DATA` tag.
 
 ```
 $ld_data[31:0] = $io ? $io_data : $dmem_rd_data;
@@ -76,15 +85,16 @@ $ld_data[31:0] = $io ? $io_data : $dmem_rd_data;
 
 The game's `KEYBOARD` keeps a line of the keys typed into it. `CODE` is the ASCII code of the first key in the line, and `READY` is 1 while the line holds any key. A rising edge on `NEXT` drops the first key, so `CODE` moves on to the next one. Click the board and press `K` to send your own keyboard to the circuit, as the keyboard's card says.
 
-`READY` is a single bit and `CODE` 8 bits, and the load mux takes 32. `READY` becomes a word the same way set-less-than's result did in [The full ALU](alu.md), and `CODE` goes on the low byte of a joiner.
+1. In the I/O inputs area, a `KEYBOARD`. A `TAG` named `KBD_NEXT` on `NEXT`, an `8-BIT TAG` named `KBD_CODE` on `CODE`, and a `TAG` named `KBD_READY` on `READY`.
 
-1. In the controls area, a `KEYBOARD`.
-2. A `MUX2X32` with a fixed `32-BIT NUMBER DIAL` named `1`, set to 1, on its `I1`, nothing on `I0`, and the keyboard's `READY` on `S`. Its `OUT` goes to the `MUX4X32`'s `I2`.
-3. A `32-BIT SPLITTER` at `PINS OF 8`. Click `FLIP F` on its card, so it joins bytes into a word. `CODE` goes on its low byte, and its output on the `MUX4X32`'s `I3`.
+`READY` is a single bit and `CODE` 8 bits, and the load mux takes 32. `READY` becomes a word the same way set-less-than's result did in [The full ALU](alu.md), and `CODE` goes on the low byte of a joiner. In the I/O area:
 
-A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Wiring the load straight to `NEXT` would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until that edge:
+2. A `MUX2X32` with a fixed `32-BIT NUMBER DIAL` named `1`, set to 1, on its `I1`, nothing on `I0`, and a `KBD_READY` tag on `S`. Its `OUT` goes to the `MUX4X32`'s `I2`.
+3. A `32-BIT SPLITTER` at `PINS OF 8`. Click `FLIP F` on its card, so it joins bytes into a word. A `KBD_CODE` tag goes on its low byte, and its output on the `MUX4X32`'s `I3`.
 
-4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`. A `CLK` tag on its `CLK`, and its `Q` to the keyboard's `NEXT`.
+A load from `FFFFFFFC` reads the key, and then the keyboard has to move on. Driving `NEXT` straight from the load would move it on too soon: the load is decoded part way through the cycle, and `CODE` would change to the next key before the register file writes the first one at the end of the cycle. A `DFF` holds the signal back until that edge:
+
+4. An `AND3` of `IS_LOAD`, `IO`, and `A3`, and an `AND` of that with `A2`, into the `D` of a `DFF`. A `CLK` tag on its `CLK`, and its `Q` to a `KBD_NEXT` tag.
 
 The `DFF`'s `Q` rises at the same edge that writes the key into the register, and falls at the next edge. Two loads from `FFFFFFFC` in a row keep `Q` at 1, with no new rising edge between them, so the second one reads the same key again. Read `READY` between them, as the program below does.
 
@@ -93,14 +103,14 @@ The `DFF`'s `Q` rises at the same edge that writes the key into the register, an
 Write this in `IMEM`'s `ASM` tab in place of the test program. Keep a copy of the test program first, to check the CPU with it again later.
 
 ```
-# Print HI, then copy IN to OUT and print each key typed.
+# Print HI, then copy IO_DIAL to IO_SCREEN and print each key typed.
     addi x10, x0, 72        # H
     sw x10, -12(x0)         # to the text screen
     addi x10, x0, 73        # I
     sw x10, -12(x0)
 loop:
-    lw x11, -16(x0)         # IN
-    sw x11, -16(x0)         # to OUT
+    lw x11, -16(x0)         # IO_DIAL
+    sw x11, -16(x0)         # to IO_SCREEN
     lw x12, -8(x0)          # READY
     beq x12, x0, loop       # no key waiting
     lw x13, -4(x0)          # the key
@@ -122,6 +132,6 @@ loop:
 | `24` | `FED02A23` | `sw x13, -12(x0)` |
 | `28` | `FE9FF06F` | `jal x0, loop` |
 
-Reset the program and step it. After four cycles the text screen shows `HI`. Set the `IN` dial, and `OUT` follows it within four cycles. Click `PLAY` on the clock, press `K`, and type: each key appears on the text screen after `HI`.
+Reset the program and step it. After four cycles the text screen shows `HI`. Set `IO_DIAL`, and `IO_SCREEN` follows it within four cycles. Click `PLAY` on the clock, press `K`, and type: each key appears on the text screen after `HI`.
 
 Then put the test program back and run it again. It uses only data memory, so it should still pass as it did in the last chapter.

@@ -38,11 +38,11 @@ SECTIONS {
 
 ## The program
 
-`fib.c` prints the Fibonacci numbers in hex on the text screen, and shows each on `OUT`, until they get too big for 32 bits:
+`fib.c` prints the Fibonacci numbers in hex on the text screen, and shows each on `IO_SCREEN`, until they get too big for 32 bits:
 
 ```c
-#define OUT (*(volatile unsigned *)0xFFFFFFF0)
-#define SCREEN (*(volatile unsigned *)0xFFFFFFF4)
+#define IO_SCREEN (*(volatile unsigned *)0xFFFFFFF0)
+#define TEXT_SCREEN (*(volatile unsigned *)0xFFFFFFF4)
 
 __attribute__((naked, section(".text.start"))) void _start(void) {
     __asm__("li sp, 0x10400\n"
@@ -56,16 +56,16 @@ static void print_hex(unsigned n) {
         shift -= 4;
     for (; shift >= 0; shift -= 4) {
         unsigned d = (n >> shift) & 15;
-        SCREEN = d < 10 ? '0' + d : 'A' - 10 + d;
+        TEXT_SCREEN = d < 10 ? '0' + d : 'A' - 10 + d;
     }
 }
 
 int main(void) {
     unsigned a = 0, b = 1;
     while (b >= a) {
-        OUT = b;
+        IO_SCREEN = b;
         print_hex(b);
-        SCREEN = ' ';
+        TEXT_SCREEN = ' ';
         unsigned next = a + b;
         a = b;
         b = next;
@@ -74,7 +74,7 @@ int main(void) {
 }
 ```
 
-- `OUT` and `SCREEN` are the devices' addresses, used as variables. `volatile` tells the compiler that every write matters, so it can't skip one or combine them.
+- `IO_SCREEN` and `TEXT_SCREEN` are the devices' addresses, used as variables. `volatile` tells the compiler that every write matters, so it can't skip one or combine them.
 - `_start` is the first instruction at address 0. It sets the stack pointer, `sp`, calls `main`, and then loops forever, like `done` in the test program.
 - `'0' + d` is a number, 48 plus `d`, not a string, so it obeys the rules above.
 - When a sum no longer fits in 32 bits, it wraps around to a smaller number, and the loop stops.
@@ -139,7 +139,7 @@ A different version of Clang may produce different instructions that do the same
 
 Some things to notice in the compiler's work:
 
-- The devices' addresses became negative immediates on `x0`, as in [Peripherals](peripherals.md): `sw x10, -0x10(x0)` writes `OUT`.
+- The devices' addresses became negative immediates on `x0`, as in [Peripherals](peripherals.md): `sw x10, -0x10(x0)` writes `IO_SCREEN`.
 - `li sp, 0x10400` became two instructions, `lui` and `addi`: the number is too big for one immediate. `sp` is `x2`.
 - `main` uses only registers, so the stack is never touched. It returns with the `jalr` at `90`, to `0C` in `_start`, which loops there forever.
 - `print_hex` is gone. The compiler copied it into `main`, where it is called, which saves the call and the return.
@@ -159,7 +159,7 @@ The text screen fills with the sequence in hex (the lines are broken here to fit
 3C50EA2 6197ECB 9DE8D6D FF80C38 19D699A5 29CEA5DD 43A53F82 6D73E55F B11924E1
 ```
 
-`OUT` ends at `B11924E1`, the 47th Fibonacci number, 2,971,215,073. The next one does not fit in 32 bits. After 3,129 cycles the `PC` holds at `0C`, the loop at the end of `_start`.
+`IO_SCREEN` ends at `B11924E1`, the 47th Fibonacci number, 2,971,215,073. The next one does not fit in 32 bits. After 3,129 cycles the `PC` holds at `0C`, the loop at the end of `_start`.
 
 ## Further
 
