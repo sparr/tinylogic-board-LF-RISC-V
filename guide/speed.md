@@ -22,12 +22,31 @@ One reason is different from the rest. Any `KEYBOARD` part on the board makes th
 
 The `CLOCK`'s card sets its speed, and its `RIGHT NOW` box shows how many cycles a second it is really running. The fastest setting is `MAX`.
 
-1. Reset the program, set the clock to `MAX`, and click `PLAY`.
-2. Read `RIGHT NOW` on the clock's card.
+The course's test program gets to `done` in 60 cycles, too soon to see anything happen at speed. This program counts forever instead, and shows the count on `NUMBER_SCREEN`:
 
-Any program will do. The course's test program reaches `done` in 60 cycles, but the CPU keeps running there, a cycle at a time, branching to itself. Each instruction takes one cycle, so the cycles a second are also the instructions a second.
+```
+# Count on NUMBER_SCREEN forever.
+    addi x10, x0, 0
+loop:
+    addi x10, x10, 1
+    sw x10, -16(x0)         # to NUMBER_SCREEN
+    jal x0, loop
+```
 
-On one computer, the finished CPU, with every peripheral from the last chapter except the keyboard, ran at about 3.5 million cycles a second: 3.5 MHz. The same CPU at the end of [Branches](branches.md), before the rest of the decode, the full ALU, jumps, and memory, ran at about 8 MHz.
+| Address | Instruction | |
+|---|---|---|
+| `00` | `00000513` | `addi x10, x0, 0` |
+| `04` | `00150513` | `loop: addi x10, x10, 1` |
+| `08` | `FEA02823` | `sw x10, -16(x0)` |
+| `0C` | `FF9FF06F` | `jal x0, loop` |
+
+1. Write it in `IMEM`'s `ASM` tab, and set `NUMBER_SCREEN` to `DECIMAL`.
+2. Reset the program, set the clock to `MAX`, and click `PLAY`.
+3. Read `RIGHT NOW` on the clock's card.
+
+Each instruction takes one cycle, so the cycles a second are also the instructions a second. The loop is three instructions, so `NUMBER_SCREEN` goes up by a third of that every second.
+
+On one computer, the finished CPU, with every peripheral from the last chapter except the keyboard, ran this program at about 3.5 million cycles a second: 3.5 MHz. The same CPU at the end of [Branches](branches.md), before the rest of the decode, the full ALU, jumps, and memory, ran at about 8 MHz.
 
 ## What sets the speed
 
