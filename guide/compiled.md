@@ -8,7 +8,7 @@ Every program so far was written in assembly, one instruction at a time. Real pr
 
 With [Bytes and halfwords](bytes.md), the CPU runs 37 of RV32I's 47 instructions. The other ten are system instructions, which a compiled program for a computer with no operating system does not use. A C program for this CPU follows two rules:
 
-- **No multiplication or division.** RV32I has no instructions for them, so the compiler calls library functions instead, and there is no library here.
+- **No multiplication or division, except by constants the compiler can turn into shifts.** RV32I has no instructions for them. The compiler turns `a * 10` into shifts and adds, and `a / 16` and `a % 16` into a shift and a mask, but for anything else it calls a library function, such as `__mulsi3` or `__udivsi3`, and there is no library here, so the program fails to link.
 - **No constants or variables outside functions**, such as tables or strings in quotes, unless the program sets them itself. They would have to be in the data memory before the program starts, and nothing puts them there. Variables inside functions are fine: they live in registers, or on the stack in the data memory.
 
 ## The memory map
