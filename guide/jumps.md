@@ -2,7 +2,7 @@
 
 A branch jumps only when its condition holds. A **jump** always does. RISC-V has two, and this chapter adds both to the `PC` loop, the course's [Jump Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#jump-logic). No new chips: two muxes and a gate on the main board.
 
-![The course's block diagram with the jump logic highlighted: a second adder for the register jump target, and both targets into the PC mux](images/rv_jump.png)
+![The course's block diagram with the jump logic in dark blue: a second adder for the register jump target, and both targets into the PC mux](images/rv_jump.png)
 
 - **`jal`**, jump and link, jumps to the `PC` plus the immediate. That is the branch target, `BR_TGT_PC`, which the branch adder already works out.
 - **`jalr`**, jump and link register, jumps to `SRC1_VALUE` plus the immediate. The course adds them with a new adder, `$jalr_tgt_pc`. In the guide, the ALU already adds them: `jalr` is an I-type, so the ALU's `B` is `IMM`, and its `SUM` is the target. That is the `ALU_SUM` tag from the last chapter.

@@ -2,7 +2,7 @@
 
 The last piece is memory for data. A program has only 31 registers to work in, and anything more goes in memory: a **store** writes a register's value to memory, and a **load** reads it back into a register. This is the course's [Load, Store, and Data Memory](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#load-store-and-data-memory). At the end, the CPU passes the course's test program.
 
-![The course's block diagram with the data memory highlighted: the ALU's result as the address, src2 as the store data, and the load data into a mux before the register file](images/rv_dmem.png)
+![The course's block diagram with the data memory in dark blue: the ALU's result as the address, src2 as the store data, and the load data into a mux before the register file](images/rv_dmem.png)
 
 ## Addresses
 

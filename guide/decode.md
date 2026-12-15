@@ -2,7 +2,7 @@
 
 The `INSTR` screen shows the instruction the CPU is running, as a 32-bit number. This chapter works out what that number means: what kind of instruction it is, which registers it uses, the number built into it, and which instruction it is. That is the course's [Decode Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#decode-logic), in three labs: [instruction type](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#instruction-type-decode-logic), [instruction fields](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#instruction-field-decode-logic), and [the instruction itself](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#decode-logic-instruction).
 
-![The course's block diagram with the decode logic highlighted](images/rv_dec.png)
+![The course's block diagram with the decode logic in dark blue](images/rv_dec.png)
 
 | Chip | Function | Built from |
 |---|---|---|

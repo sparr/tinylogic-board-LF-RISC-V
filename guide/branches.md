@@ -2,7 +2,7 @@
 
 The last piece the sum program needs is its loop: `blt x13, x12, loop` has to go back to `loop` while `x13` is less than 10, and `bge x0, x0, done` has to stay where it is. This chapter is the course's [Branch Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#branch-logic): deciding whether a branch is taken, working out where it goes, and sending the `PC` there. At the end, the CPU adds 1 to 9.
 
-![The course's block diagram with the branch logic highlighted](images/rv_br.png)
+![The course's block diagram with the branch logic in dark blue](images/rv_br.png)
 
 | Chip | Function | Built from |
 |---|---|---|

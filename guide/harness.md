@@ -56,7 +56,9 @@ Leave plenty of space between parts. Each chapter adds to the board, and the bra
 
 ## The instruction memory
 
-![The course's block diagram with the instruction memory highlighted](images/rv_imem.png)
+![The course's block diagram with the instruction memory in dark blue](images/rv_imem.png)
+
+In the course's block diagrams from here on, what the chapter adds is dark blue with a dark outline, what is already built is light blue, and what is still to come is gray.
 
 The course's instruction memory is a library macro, `READONLY_MEM`, that the program "is magically populated into". The game has a part that does the same: a `ROM`. Its pins are marked `A` and `Q` on the part; hover over one to see its full name, `ADDRESS` or `DATA OUT`. Its `DATA OUT` shows the word at `ADDRESS` right away, with no clock, and nothing on the board can write to it. Its contents come from its card, where the game's own assembler turns a RISC-V program into the numbers the CPU will read.
 

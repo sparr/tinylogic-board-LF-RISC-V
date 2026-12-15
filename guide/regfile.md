@@ -9,7 +9,7 @@ The CPU now knows what each instruction is. This chapter makes it do the two kin
 
 ## The register file
 
-![The course's block diagram with the register file read highlighted](images/rv_rf.png)
+![The course's block diagram with the register file read in dark blue](images/rv_rf.png)
 
 The register file holds the 32 registers, `x0` to `x31`. Like the instruction memory, the course takes it from a library, `m4+rf`, and so does this guide: the game's `REGISTER FILE 32X32` part. Its pins down the left are marked `R`, `D`, `W`, `C`, `RA`, and `RB`, and hovering shows their full names: `WRITE REGISTER`, `DATA IN`, `WRITE`, `CLOCK`, `READ REGISTER 1`, and `READ REGISTER 2`. Its outputs, both marked `Q`, are `REGISTER 1` and `REGISTER 2`.
 
@@ -32,7 +32,7 @@ Leave `WRITE REGISTER`, `DATA IN`, and `WRITE` for the end of the chapter.
 
 ## `ALU_ADD`
 
-![The course's block diagram with the ALU highlighted](images/rv_alu.png)
+![The course's block diagram with the ALU in dark blue](images/rv_alu.png)
 (The course notes an error in its diagram: the immediate takes the place of `src2`, not `src1`.)
 
 The ALU works like the calculator: it works out the results each instruction would give, and the decode picks which one. For now, only the sum program's two instructions:

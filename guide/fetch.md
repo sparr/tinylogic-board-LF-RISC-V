@@ -8,7 +8,7 @@ This chapter builds the first two blocks of the plan from [The plan and the harn
 
 ## The PC
 
-![The course's block diagram with the PC logic highlighted](images/rv_pc.png)
+![The course's block diagram with the PC logic in dark blue](images/rv_pc.png)
 
 The program counter, `PC`, is the address of the instruction the CPU is running. Instructions are 4 bytes long and the `PC` counts bytes, so to go to the next instruction it adds 4. The course writes it like this:
 
