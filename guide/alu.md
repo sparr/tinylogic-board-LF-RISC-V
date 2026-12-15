@@ -53,7 +53,7 @@ Each stage needs fewer wires than the last. A splitter at `PINS OF 2` gives 16 p
 
 1. Double-click the `BENCH` to work inside it.
 2. Place `32-BIT NUMBER DIAL`s named `A` and `B` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
-3. A `32-BIT SPLITTER` on `B`, set to `PINS OF 1`. Its bits 0 to 4 (`1` to `16`) are the amount to shift by. Leave the rest unwired.
+3. A `32-BIT SPLITTER` on `B`, left at `PINS OF 8`, and an `8-BIT SPLITTER` on its low byte. The `8-BIT SPLITTER`'s bits 0 to 4 (`1` to `16`) are the amount to shift by. Leave the rest unwired. Two short splitters take less room than one at `PINS OF 1`, which is 32 tiles tall.
 4. The shift by 1: a `32-BIT SPLITTER` on `A`, at `PINS OF 1`, and a `32-BIT SPLITTER`, flipped, at `PINS OF 1`, to join. Wire each of the splitter's pins but the last to the joiner pin one place below it, with bulk wiring: `Shift+W`, a box around the splitter's top 31 pins, a box around the joiner's bottom 31 pins, and `Enter`. The joiner's top pin, bit 0, stays unwired, so it is 0. Then a `MUX2X32` with `A` on `I0`, the joiner on `I1`, and `B`'s bit 0 (`1`) on `S`.
 5. The shift by 2: the same, on the first mux's `OUT`, with the splitter and the joiner at `PINS OF 2`, and `B`'s bit 1 (`2`) on the new mux's `S`.
 6. The shifts by 4, 8, and 16: the same again, each on the last mux's `OUT`, at `PINS OF 4`, `8`, and `16`, with `B`'s bits 2, 3, and 4 (`4`, `8`, and `16`) on their `S`. The last mux's `OUT` goes into `OUT`.
@@ -82,7 +82,7 @@ The fill is a 32-bit word, all 0s or all 1s, and each stage takes its top group 
 
 1. Place `32-BIT NUMBER DIAL`s named `A` and `B` and a `TOGGLE` named `ARITH` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
 2. The fill: a `B31` on `A`, and an `AND` on its `B31` and `ARITH`. A `MUX2X32` with nothing on `I0`, a fixed `32-BIT NUMBER DIAL` named `-1`, set to `FFFFFFFF`, on `I1`, and the `AND` on `S`. Its `OUT` is the fill.
-3. A `32-BIT SPLITTER` on `B`, at `PINS OF 1`, as in `SHL32`.
+3. The same two splitters on `B` as in `SHL32`, for the amount to shift by.
 4. The shift by 1: a `32-BIT SPLITTER` on `A` and a flipped one to join, both at `PINS OF 1`. Wire each of the splitter's pins but the first to the joiner pin one place above it: `Shift+W`, a box around the splitter's bottom 31 pins, a box around the joiner's top 31 pins, and `Enter`. Then a third `32-BIT SPLITTER` at `PINS OF 1`, on the fill, with its bottom pin, bit 31, wired to the joiner's bottom pin. A `MUX2X32` with `A` on `I0`, the joiner on `I1`, and `B`'s bit 0 (`1`) on `S`.
 5. The shifts by 2, 4, 8, and 16: the same, each on the last mux's `OUT`, with all three splitters at `PINS OF 2`, `4`, `8`, and `16`, and `B`'s bits 1 to 4 (`2` to `16`) on their `S`. The last mux's `OUT` goes into `OUT`.
 
