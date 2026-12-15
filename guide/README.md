@@ -28,10 +28,10 @@ Course [Chapter 4, RISC-V-Subset CPU](https://github.com/stevehoover/LF-Building
 
 Course [Chapter 5, Completing Your RISC-V CPU](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-5-completing-your-risc-v-cpu):
 
-12. The rest of the decode.
-13. The full ALU, with the shifter.
-14. Jumps.
-15. Loads, stores, and data memory: the CPU passes the course's test program.
+12. [The rest of the decode](decode2.md): the course's test program, and decoding by `funct3`.
+13. [The full ALU](alu.md): shifters, comparisons, and every operation the CPU runs.
+14. [Jumps](jumps.md): `jal` and `jalr`, and a function call.
+15. [Loads, stores, and data memory](memory.md): the CPU passes the course's test program.
 
 Beyond the Course:
 
