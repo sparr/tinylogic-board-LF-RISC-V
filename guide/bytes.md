@@ -1,8 +1,6 @@
 # Bytes and halfwords
 
-The course's CPU loads and stores only whole words, and runs `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh` as if they were `lw` and `sw`. Programs written by hand can avoid them, but compiled programs can't: C compilers use byte and halfword instructions for text, for small numbers, and for copying memory, even in programs that declare only 32-bit variables. This chapter adds the six missing instructions, so the next chapter's compiled programs run correctly.
-
-<!-- draft: nothing in this chapter has been built in the game yet. Untested: the BY BYTE setting on DMEM's card and its E pin, which the game describes as "E picks which bytes a write changes, one wire per byte"; and whether the game's assembler takes hex numbers such as 0x12F4A586 in li. The chips' tables, the program's hex (llvm-mc), and its results are checked with the Python model, lab/cpu/periph.py with lanes=True. -->
+The course's CPU loads and stores only whole words, and runs `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh` as if they were `lw` and `sw`. Programs written by hand can avoid them, but compiled programs can't: C compilers use byte and halfword instructions for text, for small numbers, and for copying memory, even in programs that declare only 32-bit variables. This chapter adds the six missing 8- an 16- bit memory instructions, so the next chapter's compiled programs run correctly.
 
 | Chip | Function | Built from |
 |---|---|---|
@@ -180,6 +178,7 @@ Reset and run it. After 18 cycles the `PC` holds at `44`, and the registers are:
 | `x1` | `12F4A586` | |
 | `x2` | `00000055` | |
 | `x3` | `0000BEEF` | |
+| `x4` | `00000000` | |
 | `x5` | `FFFFFF86` | `lb`: the sign of `86` fills the rest |
 | `x6` | `00000086` | `lbu` |
 | `x7` | `FFFFFFA5` | |
@@ -192,4 +191,4 @@ Reset and run it. After 18 cycles the `PC` holds at `44`, and the registers are:
 
 On the CPU before this chapter, every load in it reads the whole word, so `x5` to `x11` are all `12F4A586`, and the `sh` writes `0000BEEF` over the whole word.
 
-Then run the course's test program once more. It uses only `lw` and `sw`, and should still pass.
+Then run the course's [test program](decode2.md) once more. It uses only `lw` and `sw`, and should still pass.
