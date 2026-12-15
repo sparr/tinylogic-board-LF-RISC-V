@@ -66,7 +66,7 @@ The fourth row is the program's last `addi`: 45 plus -44 is 1. In the last two, 
 
 Make the chip `ALU_ADD`, then clear the bench.
 
-On the main board, a `ALU_ADD` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_ADDI`, and `IS_ADD` tags on its inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
+On the main board, an `ALU_ADD` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_ADDI`, and `IS_ADD` tags on its inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
 
 ## `WR_EN`
 

@@ -48,7 +48,7 @@ The nature of CMOS networks leads to the following emergent properties:
 - **Every CMOS gate inverts.** `AND` and `OR` might seem like the simplest building blocks of logic, but with CMOS the single stage gates turn out to be `NOT`, `NAND`, `NOR`, etc. You will use those with an additional `NOT` to build the "simpler" gates. Most logic circuits will be optimized to minimize the number of extra inverters, and so they will naturally invert once at each stage. If you follow a "true" signal through a circuit it will often alternate between 1 and 0.
 - **Any series and parallel network works,** not just all-series or all-parallel. `AOI21` is `NOT(OR(AND(A, B), C))` in one stage with six transistors, while the version built from three separate gates would take fourteen transistors. The Tiny Logic simulation abstracts away individual transistors, but in a real circuit this is an important metric to optimize, so real chips frequently use these compound gates.
 - **Gate networks stay small.** In a real chip, it takes time for a signal to propagate through transistors in series. Every gate you chain together slows down the circuit. The reduction from 3 gates to 1 in the previous paragraph also makes the circuit faster.
-- **If the game reports a short circuit** (red flashing wires), a pull-up and a pull-down network are conducting at the same time. One of them has a series pair where it needs a parallel pair, or the other way round.
+- **If the game reports a short circuit** (red flashing wires), a pull-up and a pull-down network are conducting at the same time. One of them has a series pair where it needs a parallel pair, or the other way around.
 
 ## Parts
 

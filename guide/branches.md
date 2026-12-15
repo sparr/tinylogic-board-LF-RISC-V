@@ -139,7 +139,7 @@ On the main board:
 
 ## Adding 1 to 9
 
-Start the program over and step through it. Now the `blt` is taken, and the loop goes round until `x13` reaches 10:
+Start the program over and step through it. Now the `blt` is taken, and the loop goes around until `x13` reaches 10:
 
 | `PC` | `SRC1_VALUE` | `SRC2_VALUE` | `RESULT` | `TAKEN_BR` | |
 |---|---|---|---|---|---|
@@ -154,7 +154,8 @@ Start the program over and step through it. Now the `blt` is taken, and the loop
 | `00000014` | `00000003` | `0000000A` | `00000000` | 1 | `blt x13, x12, loop` |
 | `0000000C` | `00000003` | `00000003` | `00000006` | 0 | `add x14, x13, x14` |
 
-Each time round, `add` shows the next sum: 1, 3, 6, 10, 15, 21, 28, 36, and 45, which is `2D`.
+Each time around, `add` shows the next sum: 1, 3, 6, 10, 15, 21, 28, 36, and 45, which is `2D`.
+
 You can `EDIT REGISTERS` from the register file card to see the register contents while the program is running.
 
 The end of the loop:
