@@ -1,0 +1,101 @@
+"""The CPU of chapters 12 to 15 with the I/O of chapter 16, for the guide's tables.
+
+Address bit 10 picks I/O instead of data memory, and bits 3 and 2 pick the device:
+
+    0x400  write: OUT, a 32-bit register on a number screen   read: IN, a 32-bit dial
+    0x404  write: the text screen, the low byte as a letter
+    0x408  read: the keyboard's READY, 1 while a key is waiting
+    0x40C  read: the keyboard's letter code; the next cycle moves the keyboard on to the next key
+
+Writes are told apart by bit 2 alone, so OUT also answers at 0x408 and the text screen at 0x40C.
+
+usage: periph.py [program.s]   with no program, runs chapter 16's program with two keys typed
+
+run() returns the trace, the registers, the data memory, and what each device saw.
+"""
+import sys
+import model as M, rv32 as R
+
+M32 = 0xFFFFFFFF
+
+def io_decode(addr, is_s, is_load):
+    io = addr >> 10 & 1
+    dev = addr >> 2 & 3
+    a2 = addr >> 2 & 1; a3 = addr >> 3 & 1
+    return {"IO": io, "MEM_W": int(is_s and not io), "OUT_W": int(is_s and io and not a2),
+            "TTY_W": int(is_s and io and a2), "KBD_RD": int(is_load and io and a3 and a2), "DEV": dev}
+
+def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True):
+    rom = [w for _, w in prog] + [0] * (words - len(prog))
+    mem = list(ram or []) + [0] * (words - len(ram or []))
+    pc, rf, rows = 0, [0] * 32, []
+    out, tty, keys, kbd_next = [], [], list(keys), 0
+    for _ in range(cycles):
+        if kbd_next and keys: keys.pop(0)          # NEXT rose this cycle: the keyboard moves on
+        w = rom[(pc >> 2) % words]
+        f = M.fields(w); d = M.decode(w); t = M.instr_type(w); d2 = R.decode2(w); fn = R.funct(w); im = M.imm(w)
+        s1, s2 = rf[f["RS1"] & 31], rf[f["RS2"] & 31]
+        pc4 = (pc + 4) & M32; br_tgt = (pc + im) & M32
+        o = R.alu(s1, s2, im, fn["FUNCT3"], fn["I30"], t["IS_R"])
+        res = R.result(o, d2, t["IS_S"], im, pc4, br_tgt)
+        io = io_decode(o["SUM"], t["IS_S"], d2["IS_LOAD"])
+        dev_data = [dial, 0, int(bool(keys)), keys[0] if keys else 0][io["DEV"]]
+        ld = dev_data if io["IO"] else mem[(o["SUM"] >> 2) % words]
+        wd = ld if d2["IS_LOAD"] else res
+        we = M.wr_en(w)
+        tb = M.taken_br(s1, s2, d)
+        nxt = br_tgt if (tb or d2["IS_JAL"]) else pc4
+        if d2["IS_JALR"]: nxt = o["SUM"]
+        rows.append(dict(pc=pc, instr=w, s1=s1, s2=s2, res=res, ld=ld, nxt=nxt, **io))
+        if io["MEM_W"]: mem[(o["SUM"] >> 2) % words] = s2
+        if io["OUT_W"]: out.append(s2)
+        if io["TTY_W"]: tty.append(s2 & 0xFF)
+        if we: rf[f["RD"] & 31] = wd
+        kbd_next = io["KBD_RD"]                    # the DFF: NEXT is 1 for the cycle after a read
+        pc = nxt
+        if stop_at_done and nxt == rows[-1]["pc"]: break
+    return rows, rf, mem, out, tty
+
+
+def hi_prog():
+    """Chapter 16's program: HI on the text screen, then copy IN to OUT and echo keys."""
+    p = []
+    def a(t, w): p.append((t, w))
+    a("addi x10, x0, 72", R.i(0, 10, 0, 72))
+    a("sw x10, 1028(x0)", R.s(2, 0, 10, 1028))
+    a("addi x10, x0, 73", R.i(0, 10, 0, 73))
+    a("sw x10, 1028(x0)", R.s(2, 0, 10, 1028))
+    a("loop: lw x11, 1024(x0)", R.i(2, 11, 0, 1024, 0x03))
+    a("sw x11, 1024(x0)", R.s(2, 0, 11, 1024))
+    a("lw x12, 1032(x0)", R.i(2, 12, 0, 1032, 0x03))
+    a("beq x12, x0, loop", R.b(0, 12, 0, -12))
+    a("lw x13, 1036(x0)", R.i(2, 13, 0, 1036, 0x03))
+    a("sw x13, 1028(x0)", R.s(2, 0, 13, 1028))
+    a("jal x0, loop", R.j(0, -24))
+    return p
+
+
+def words(path):
+    """A program from towords.py's .word lines."""
+    p = []
+    for line in open(path):
+        if line.startswith(".word"):
+            w, t = line.split("#", 1)
+            p.append((t.strip(), int(w.split()[1], 16)))
+    return p
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        P = words(sys.argv[1])
+        rows, rf, mem, out, tty = run(P, cycles=100000)
+        print(f"{len(rows)} cycles, PC held at {rows[-1]['pc']:X}")
+        print("screen:", "".join(chr(c) for c in tty))
+        print("OUT:", f"{out[-1]:08X}" if out else "never written")
+        sys.exit()
+    P = hi_prog()
+    for k, (t, w) in enumerate(P): print(f"| {k} | `{4*k:02X}` | `{w:08X}` | `{t}` |")
+    rows, rf, mem, out, tty = run(P, cycles=60, keys=[ord("O"), ord("K")], dial=0x2A, stop_at_done=False)
+    print("tty:", "".join(chr(c) for c in tty), " out:", [hex(v) for v in out[:3]], "...")
+    for x in rows[:24]:
+        print(f"  {x['pc']:02X} {P[x['pc']>>2][0]:24s} SUM-IO={x['IO']} DEV={x['DEV']} ld={x['ld']:X}")

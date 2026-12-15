@@ -35,8 +35,8 @@ Course [Chapter 5, Completing Your RISC-V CPU](https://github.com/stevehoover/LF
 
 Beyond the course:
 
-16. Peripherals: screens, dials, and keys for your programs.
-17. Speed.
-18. Compiled programs: C, compiled for your CPU.
+16. [Peripherals](peripherals.md): memory-mapped I/O: a number screen, a text screen, a dial, and the keyboard.
+17. [Speed](speed.md): the fast path, the CPU at full speed, and what sets the limit.
+18. [Compiled programs](compiled.md): C, compiled with Clang, running on your CPU.
 
-Only the chapters with links are written so far.
+Chapters 16 to 18 are drafts, not yet built in the game.

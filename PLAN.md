@@ -176,9 +176,9 @@ Proposed outline. Each chapter builds chips on a bench (toggles or number dials 
 
 **Part 4: using it** (beyond the course)
 
-16. **Peripherals.** Memory-mapped output and input with the game's parts: number screens, the digit row, the text screen or LCD, and toggles, dials, or keys for input; programs that use them.
-17. **Speed.** The core at MAX, a longer self-checking program, and instructions per second.
-18. **Compiled programs.** C compiled for the core with an existing RISC-V compiler (see "At the end" below).
+16. **Peripherals.** Memory-mapped I/O on address bit 10, devices on bits 3 and 2: `OUT` (a register on a number screen) and the `IN` dial at `400`, the text screen at `404`, the keyboard's `READY` and key at `408` and `40C`. A program prints `HI`, copies `IN` to `OUT`, and echoes keys.
+17. **Speed.** PATH FAST and why, the core at MAX with a counting loop on `OUT`, and what sets the speed.
+18. **Compiled programs.** Clang for `rv32i`, a linker script (code at 0, stack in `DMEM` at `10000`), `.word` lines for the `ASM` tab, and a Fibonacci printer that needs no data memory contents. The fuller toolchain is under "At the end" below.
 
 ## At the end (optional)
 
@@ -220,7 +220,8 @@ Intentionally skipped (2026-12-15). The guide's tables come from Python models o
 1. Done 2026-12-14: Yosys (YoWASP 0.71) in `venv/` (`venv/bin/yowasp-yosys`; it sees only its working directory and below, so run it from a directory holding every file it reads); the CMOS test above; first drafts of `guide/README.md` (introduction, chapters, setup with the bench) and `guide/gates.md` (the fifteen gate chips in build order).
 2. Done: Sparr built chapters 1 to 11 in the game and ran the sum program.
 3. Intentionally skipped: the per-chapter Verilog, the equivalence proofs, and the counts (see "The reference build").
-4. Chapters 12 to 15 are drafted; chapters 16 to 18 wait on decisions about peripherals, speed, and the toolchain.
+4. Chapters 12 to 15 are drafted.
+5. Chapters 16 to 18 are drafted (2026-12-15), not yet built in the game. Their programs are checked with `llvm-mc` and run on `lab/cpu/periph.py`; the C example and its tools are in `lab/c/`. Untested in the game: the text screen and keyboard pins' behavior, whether the keyboard keeps PATH FAST, and `.word` lines in a 32-bit `ROM`'s `ASM` tab. The finished core's speed is not measured yet.
 
 ## For the next full revision
 
