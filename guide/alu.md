@@ -22,7 +22,7 @@ $sra_rslt[63:0]   = $sext_src1 >> $src2_value[4:0];
 $srai_rslt[63:0]  = $sext_src1 >> $imm[4:0];
 ```
 
-As the last chapter showed, `funct3` already says which of eight operations an R-type or I-type instruction does, so the guide's ALU has eight results, not 23, and `funct3` picks one. The second operand, `B` below, is `SRC2_VALUE` for an R-type and `IMM` for everything else.
+As the last chapter showed, `funct3` already says which of eight operations an R-type or I-type instruction does, so the guide's ALU has eight results, not 23, and `funct3` picks one. The ALU's inputs `A` and `B` are `SRC1_VALUE` and `SRC2_VALUE`. Its second operand, `op2` below, is `B` for an R-type and `IMM` for everything else.
 
 | `funct3` | Result | Built from |
 |---|---|---|
@@ -108,21 +108,21 @@ Make the chip `SHR32`, then clear the bench.
 
 ## `ALU`
 
-1. Place `32-BIT NUMBER DIAL`s named `SRC1_VALUE`, `SRC2_VALUE`, and `IMM`, and `TOGGLE`s named `IS_R`, `F0`, `F1`, `F2`, and `I30`, in a column on the left. On the right, `32-BIT NUMBER SCREEN`s named `OUT` and `SUM`.
-2. The second operand: a `MUX2X32` with `IMM` on `I0`, `SRC2_VALUE` on `I1`, and `IS_R` on `S`. Its `OUT` is `b` below.
-3. An `ADD32` with `SRC1_VALUE` on `A` and `b` on `B`. Its `SUM` also goes into the `SUM` screen.
-4. A `SUB32` with `SRC1_VALUE` on `A`, `b` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
+1. Place `32-BIT NUMBER DIAL`s named `A`, `B`, and `IMM`, and `TOGGLE`s named `IS_R`, `F0`, `F1`, `F2`, and `I30`, in a column on the left. On the right, `32-BIT NUMBER SCREEN`s named `OUT` and `SUM`.
+2. The second operand: a `MUX2X32` with `IMM` on `I0`, `B` on `I1`, and `IS_R` on `S`. Its `OUT` is `op2` below.
+3. An `ADD32` with `A` on `A` and `op2` on `B`. Its `SUM` also goes into the `SUM` screen.
+4. A `SUB32` with `A` on `A`, `op2` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
 5. An `AND` on `IS_R` and `I30`, and a `MUX2X32` with the `ADD32`'s `SUM` on `I0`, the `SUB32`'s `DIF` on `I1`, and the `AND` on `S`. This is the result for `funct3` `000`.
-6. A `SHL32` with `SRC1_VALUE` on `A` and `b` on `B`, and a `SHR32` with the same and `I30` on `ARITH`.
-7. The comparisons: a `B31` on each of `SRC1_VALUE` and `b`, an `XOR` on the two, and an `XOR` on that and `ltu`, which is `lt`. A `MUX2` with `lt` on `I0`, `ltu` on `I1`, and `F0` on `S`. Then a `32-BIT SPLITTER`, flipped, at `PINS OF 1`, with the `MUX2`'s `OUT` on bit 0 (`1`) and nothing on the rest.
-8. An `XOR32`, an `OR32`, and an `AND32`, each with `SRC1_VALUE` on `A` and `b` on `B`.
+6. A `SHL32` with `A` on `A` and `op2` on `B`, and a `SHR32` with the same and `I30` on `ARITH`.
+7. The comparisons: a `B31` on each of `A` and `op2`, an `XOR` on the two, and an `XOR` on that and `ltu`, which is `lt`. A `MUX2` with `lt` on `I0`, `ltu` on `I1`, and `F0` on `S`. Then a `32-BIT SPLITTER`, flipped, at `PINS OF 1`, with the `MUX2`'s `OUT` on bit 0 (`1`) and nothing on the rest.
+8. An `XOR32`, an `OR32`, and an `AND32`, each with `A` on `A` and `op2` on `B`.
 9. A `MUX4X32` with the `000` result on `I0`, the `SHL32` on `I1`, and the joiner from step 7 on both `I2` and `I3`. `F0` on `S0`, `F1` on `S1`.
 10. A second `MUX4X32` with the `XOR32` on `I0`, the `SHR32` on `I1`, the `OR32` on `I2`, and the `AND32` on `I3`. `F0` on `S0`, `F1` on `S1`.
 11. A `MUX2X32` with the first `MUX4X32` on `I0`, the second on `I1`, and `F2` on `S`, into `OUT`.
 
-Each row is one instruction from the test program, or close to one. `SUM` is `SRC1_VALUE` plus `b` whatever the instruction; the next chapters use it.
+Each row is one instruction from the test program, or close to one. `SUM` is `A` plus `op2` whatever the instruction; the next chapters use it.
 
-| `SRC1_VALUE` | `SRC2_VALUE` | `IMM` | `IS_R` | `F0` | `F1` | `F2` | `I30` | `OUT` | `SUM` | |
+| `A` | `B` | `IMM` | `IS_R` | `F0` | `F1` | `F2` | `I30` | `OUT` | `SUM` | |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `00000015` | `00000007` | `00000000` | 1 | 0 | 0 | 0 | 0 | `0000001C` | `0000001C` | `add` |
 | `00000015` | `00000007` | `00000000` | 1 | 0 | 0 | 0 | 1 | `0000000E` | `0000001C` | `sub` |
@@ -159,7 +159,7 @@ Both adders are already in the `PC` loop, so they get tags.
 
 1. Delete the `ALU_ADD` and its tags.
 2. In the `PC` loop, a `32-BIT TAG` named `PC_PLUS4` on the first `ADD32`'s `SUM`, and one named `BR_TGT_PC` on the branch adder's `SUM`. Their wires to the muxes stay.
-3. An `ALU` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_R`, `F0`, `F1`, `F2`, and `I30` tags on its inputs. Its `SUM` goes to a `32-BIT TAG` named `ALU_SUM`, for the next two chapters.
+3. An `ALU` with `SRC1_VALUE` and `SRC2_VALUE` tags on `A` and `B`, and `IMM`, `IS_R`, `F0`, `F1`, `F2`, and `I30` tags on its other inputs. Its `SUM` goes to a `32-BIT TAG` named `ALU_SUM`, for the next two chapters.
 4. Three `MUX2X32`s in a row, each one's `OUT` on the next one's `I0`:
    - The ALU's `OUT` on `I0`, an `IMM` tag on `I1`, and an `IS_LUI` tag on `S`.
    - A `BR_TGT_PC` tag on `I1`, and an `IS_AUIPC` tag on `S`.

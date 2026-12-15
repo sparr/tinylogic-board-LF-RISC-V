@@ -44,16 +44,16 @@ $result[31:0] =
                32'b0;
 ```
 
-Both are additions with `$src1_value` on one side, so one `ADD32` can do both: a mux picks its other input, `IMM` for `addi` and `SRC2_VALUE` for `add`. A second mux gives the course's default of 0 for every other instruction.
+Both are additions with `$src1_value` on one side, so one `ADD32` can do both: a mux picks its other input, `IMM` for `addi` and `$src2_value` for `add`. The chip calls the two values `A` and `B`, like the other two-operand chips. A second mux gives the course's default of 0 for every other instruction.
 
 1. Double-click the `BENCH` to work inside it.
-2. Place `32-BIT NUMBER DIAL`s named `SRC1_VALUE`, `SRC2_VALUE`, and `IMM`, and `TOGGLE`s named `IS_ADDI` and `IS_ADD`, in a column on the left. On the right, a `32-BIT NUMBER SCREEN` named `RESULT`.
-3. A `MUX2X32` with `SRC2_VALUE` on `I0`, `IMM` on `I1`, and `IS_ADDI` on `S`.
-4. An `ADD32` with `SRC1_VALUE` on `A` and the mux's `OUT` on `B`.
+2. Place `32-BIT NUMBER DIAL`s named `A`, `B`, and `IMM`, and `TOGGLE`s named `IS_ADDI` and `IS_ADD`, in a column on the left. On the right, a `32-BIT NUMBER SCREEN` named `RESULT`.
+3. A `MUX2X32` with `B` on `I0`, `IMM` on `I1`, and `IS_ADDI` on `S`.
+4. An `ADD32` with `A` on `A` and the mux's `OUT` on `B`.
 5. An `OR` on `IS_ADDI` and `IS_ADD`.
 6. A second `MUX2X32` with nothing on `I0`, the `ADD32`'s `SUM` on `I1`, and the `OR` on `S`. Its `OUT` goes into `RESULT`.
 
-| `SRC1_VALUE` | `SRC2_VALUE` | `IMM` | `IS_ADDI` | `IS_ADD` | `RESULT` |
+| `A` | `B` | `IMM` | `IS_ADDI` | `IS_ADD` | `RESULT` |
 |---|---|---|---|---|---|
 | `00000005` | `00000007` | `00000010` | 1 | 0 | `00000015` |
 | `00000005` | `00000007` | `00000010` | 0 | 1 | `0000000C` |
@@ -66,7 +66,7 @@ The fourth row is the program's last `addi`: 45 plus -44 is 1. In the last two, 
 
 Make the chip `ALU_ADD`, then clear the bench.
 
-On the main board, an `ALU_ADD` with `SRC1_VALUE`, `SRC2_VALUE`, `IMM`, `IS_ADDI`, and `IS_ADD` tags on its inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
+On the main board, an `ALU_ADD` with `SRC1_VALUE` and `SRC2_VALUE` tags on `A` and `B`, and `IMM`, `IS_ADDI`, and `IS_ADD` tags on its other inputs. Its `RESULT` goes to a `32-BIT TAG` named `RESULT`, and a `32-BIT NUMBER SCREEN` named `RESULT` in the monitor area shows it.
 
 ## `WR_EN`
 

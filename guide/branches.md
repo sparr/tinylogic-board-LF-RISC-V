@@ -91,10 +91,10 @@ Make the chip `B31`, then clear the bench.
 
 The course picks the condition with a chain of `? :`, as it did for the ALU, with 0 for anything that isn't a branch. Only one `IS_` signal is 1 at a time, so the chain is the same as an `OR` of six `AND`s: `AND(IS_BEQ, eq)`, `AND(IS_BNE, NOT(eq))`, and so on. The branches come in opposite pairs, and an `AOI22` does one pair: it is 0 when either of its `AND`s is 1. A `NAND3` of the three `AOI22`s is then 1 when any pair's condition is true.
 
-1. Place `32-BIT NUMBER DIAL`s named `SRC1_VALUE` and `SRC2_VALUE`, and `TOGGLE`s named `IS_BEQ`, `IS_BNE`, `IS_BLT`, `IS_BGE`, `IS_BLTU`, and `IS_BGEU`, in a column on the left. On the right, a `BIT LIGHT` named `TAKEN_BR`.
-2. A `SUB32` with `SRC1_VALUE` on `A`, `SRC2_VALUE` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
+1. Place `32-BIT NUMBER DIAL`s named `A` and `B`, and `TOGGLE`s named `IS_BEQ`, `IS_BNE`, `IS_BLT`, `IS_BGE`, `IS_BLTU`, and `IS_BGEU`, in a column on the left. On the right, a `BIT LIGHT` named `TAKEN_BR`.
+2. A `SUB32` with `A` on `A`, `B` on `B`, and nothing on `BI`. Its `BO` is `ltu`.
 3. A `ZERO32` on the `SUB32`'s `DIF`. Its `Z` is `eq`.
-4. A `B31` on each of `SRC1_VALUE` and `SRC2_VALUE`. An `XOR` on the two `B31`s is 1 when the signs differ, and an `XOR` on that and `ltu` is `lt`.
+4. A `B31` on each of `A` and `B`. An `XOR` on the two `B31`s is 1 when the signs differ, and an `XOR` on that and `ltu` is `lt`.
 5. Three `NOT`s, on `eq`, `lt`, and `ltu`.
 6. Three `AOI22`s:
    - `IS_BEQ` and `eq` on `A` and `B`, `IS_BNE` and `NOT(eq)` on `C` and `D`.
@@ -104,7 +104,7 @@ The course picks the condition with a chain of `? :`, as it did for the ALU, wit
 
 Test each pair of values with each branch toggle on in turn. Each column is `TAKEN_BR` with that one toggle on; with none on, it is always 0.
 
-| `SRC1_VALUE` | `SRC2_VALUE` | `BEQ` | `BNE` | `BLT` | `BGE` | `BLTU` | `BGEU` |
+| `A` | `B` | `BEQ` | `BNE` | `BLT` | `BGE` | `BLTU` | `BGEU` |
 |---|---|---|---|---|---|---|---|
 | `00000005` | `00000005` | 1 | 0 | 0 | 1 | 0 | 1 |
 | `00000002` | `0000000A` | 0 | 1 | 1 | 0 | 1 | 0 |
@@ -132,7 +132,7 @@ $next_pc[31:0] = $reset ? 32'b0 :
 
 On the main board:
 
-1. A `TAKEN_BR` with `SRC1_VALUE`, `SRC2_VALUE`, and the six branch `IS_` tags on its inputs. Its output goes to a `TAG` named `TAKEN_BR`.
+1. A `TAKEN_BR` with `SRC1_VALUE` and `SRC2_VALUE` tags on `A` and `B`, and the six branch `IS_` tags on its other inputs. Its output goes to a `TAG` named `TAKEN_BR`.
 2. In the `PC` loop from [PC and fetch](fetch.md), delete the wire from the `ADD32`'s `SUM` to the reset `MUX2X32`'s `I0`. In the gap, place a `MUX2X32` with that `SUM` on `I0` and a `TAKEN_BR` tag on `S`. Its `OUT` goes to the reset mux's `I0`, so reset still wins over everything.
 3. Below the new mux, a second `ADD32`, the course's `$br_tgt_pc`: a `PC` tag on its `A`, an `IMM` tag on its `B`, and its `SUM` into the new mux's `I1`.
 4. In the monitor area, a `BIT LIGHT` named `TAKEN_BR` on a `TAKEN_BR` tag.
