@@ -9,7 +9,7 @@ The CPU runs the sum program. The course's Chapter 5 finishes it, and starts wit
 
 ## The test program
 
-The course's test program puts two operands in `x1` and `x2` and a negative one in `x3`. Then it runs each instruction once, into its own register from `x5` up, followed by an `xori` with the answer the instruction should give. A right answer `XOR`ed with itself is 0, so each `xori` also flips bit 0 to make it 1. If every instruction works, `x5` to `x30` all end up as 1.
+The course's test program puts two operands in `x1` and `x2` and a negative one in `x3`. Then it runs each instruction once, into its own register from `x5` up, followed by an `xori` with the answer the instruction should give, plus bit 0 flipped. A right answer `XOR`ed with itself would be 0, the same as a register that was never written, so flipping bit 0 makes a right answer end up as 1 instead. For example, `andi x5, x1, 92` should give 20 (`14`), and `xori x5, x5, 21` turns 20 into 1. If every instruction works, `x5` to `x30` all end up as 1.
 
 In the `ROM`'s `ASM` tab, replace the sum program with this one, and write it with `Ctrl+Enter`. (The sum program is in [The plan and the harness](harness.md), if you want it back later.)
 
