@@ -14,7 +14,7 @@ for t, w in [("add x13, x1, x2", None), ("sub x14, x1, x2", None), ("slli x8, x1
     print(f"| {h(w)} | {f3 & 1} | {f3 >> 1 & 1} | {f3 >> 2} | {R.bits(w, 30, 30)} | `{t}` |")
 
 print("\n## DECODE2")
-for t in ["lw x27, 1(x2)", "lui x19, 0", "auipc x4, 4", "jal x25, link1", "jalr x26, 16(x4)", "done: jal x0, done", "sw x1, 1(x2)", "addi x1, x0, 21"]:
+for t in ["lw x27, 1(x2)", "lui x19, 0", "auipc x4, 4", "jal x25, link1", "jalr x26, 20(x4)", "jal x1, func", "done: beq x0, x0, done", "sw x1, 1(x2)", "addi x1, x0, 21"]:
     w = dict(P)[t]; d = R.decode2(w)
     print(f"| {h(w)} | {', '.join('`'+k+'`' for k in d if d[k]) or 'none'} | `{t}` |")
 
@@ -35,30 +35,25 @@ for name, s1, s2, im, isr, f3, i30 in rows:
     o = R.alu(s1, s2, im, f3, i30, isr)
     print(f"| {h(s1)} | {h(s2)} | {h(im)} | {isr} | {f3&1} | {f3>>1&1} | {f3>>2} | {i30} | {h(o['OUT'])} | {h(o['SUM'])} | {name} |")
 
+def until_done(rows):
+    k = next(n for n, x in enumerate(rows) if x['pc'] == x['nxt'])
+    return rows[:k + 2]
 def trace(rows, n0, n1, mem=False):
-    for x in rows[n0:n1]:
+    for x in until_done(rows)[n0:n1]:
         t = R.test_prog()[(x['pc'] >> 2)][0] if (x['pc'] >> 2) < len(P) else ""
         extra = f" {h(x['ld'])} |" if mem else ""
         print(f"| {h(x['pc'])} | {h(x['s1'])} | {h(x['s2'])} | {h(x['res'])} |{extra} `{t}` |")
 
 print("\n## ch13 run (no jumps, no memory)")
 rows, rf, mem = R.run(P, cycles=70, jumps=False, dmem=False)
-trace(rows, 0, 61)
+trace(rows, 0, 99)
 print("regs", " ".join(f"x{k}={v:X}" for k, v in enumerate(rf)))
 print("\n## ch14 run (jumps, no memory)")
 rows, rf, mem = R.run(P, cycles=70, dmem=False)
-trace(rows, 44, 60)
+trace(rows, 44, 99)
 print("regs", " ".join(f"x{k}={v:X}" for k, v in enumerate(rf)))
 print("\n## ch15 run")
 rows, rf, mem = R.run(P, cycles=70)
-trace(rows, 48, 60, mem=True)
+trace(rows, 49, 99, mem=True)
 print("regs", " ".join(f"x{k}={v:X}" for k, v in enumerate(rf)))
 
-print("\n## call program")
-def i(*a, **k): return R.i(*a, **k)
-CP = [("addi x10, x0, 5", R.i(0, 10, 0, 5)), ("jal x1, double", R.j(1, 12)), ("addi x11, x10, 0", R.i(0, 11, 10, 0)),
-      ("stop: jal x0, stop", R.j(0, 0)), ("double: add x10, x10, x10", R.r(0, 0, 10, 10, 10)), ("jalr x0, 0(x1)", R.i(0, 0, 1, 0, 0x67))]
-for k, (t, w) in enumerate(CP): print(f"  {4*k:02X} {w:08X} {t}")
-rows, rf, mem = R.run(CP, cycles=8)
-for x in rows: print(f"| {h(x['pc'])} | {h(x['s1'])} | {h(x['res'])} | {h(x['nxt'])} | `{CP[x['pc']>>2][0]}` |")
-print("regs x1", hex(rf[1]), "x10", hex(rf[10]), "x11", hex(rf[11]))

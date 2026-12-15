@@ -19,12 +19,18 @@ def r(f7, f3, rd, rs1, rs2, op=0x33): return f7 << 25 | rs2 << 20 | rs1 << 15 | 
 def i(f3, rd, rs1, imm, op=0x13): return (imm & 0xFFF) << 20 | rs1 << 15 | f3 << 12 | rd << 7 | op
 def s(f3, rs1, rs2, imm): return bits(imm & 0xFFF, 11, 5) << 25 | rs2 << 20 | rs1 << 15 | f3 << 12 | (imm & 0x1F) << 7 | 0x23
 def u(rd, imm20, op): return (imm20 & 0xFFFFF) << 12 | rd << 7 | op
+def b(f3, rs1, rs2, off):
+    o = off & 0x1FFF
+    return bits(o, 12, 12) << 31 | bits(o, 10, 5) << 25 | rs2 << 20 | rs1 << 15 | f3 << 12 | bits(o, 4, 1) << 8 | bits(o, 11, 11) << 7 | 0x63
 def j(rd, off):
     o = off & 0x1FFFFF
     return bits(o, 20, 20) << 31 | bits(o, 10, 1) << 21 | bits(o, 11, 11) << 20 | bits(o, 19, 12) << 12 | rd << 7 | 0x6F
 
-# The course's m4_test_prog, in order. (asm text for the game's assembler, word)
-# Labels: jal x25 jumps to the next instruction; jalr x26 lands on the instruction after it.
+# The course's m4_test_prog, with three changes (asm text for the game's assembler, word):
+# - jal x25 and jalr x26 jump over one instruction that would set their register to 0, so a jump
+#   that doesn't happen fails its check (the course's land on the next instruction);
+# - the end is a call to a function that sets x31 to 1 and returns to done;
+# - done and fail are beq loops, which work before jumps are built.
 def test_prog():
     p = []
     def a(t, w): p.append((t, w))
@@ -49,13 +55,16 @@ def test_prog():
     a("slti x22, x3, 1", i(2, 22, 3, 1)); a("xori x22, x22, 0", i(4, 22, 22, 0))
     a("sra x23, x1, x2", r(0x20, 5, 23, 1, 2)); a("xori x23, x23, 1", i(4, 23, 23, 1))
     a("auipc x4, 4", u(4, 4, 0x17)); a("srli x24, x4, 7", i(5, 24, 4, 7)); a("xori x24, x24, 128", i(4, 24, 24, 128))
-    a("jal x25, link1", j(25, 4))
-    a("link1: auipc x4, 0", u(4, 0, 0x17)); a("xor x25, x25, x4", r(0, 4, 25, 25, 4)); a("xori x25, x25, 1", i(4, 25, 25, 1))
-    a("jalr x26, 16(x4)", i(0, 26, 4, 16, 0x67))
+    a("jal x25, link1", j(25, 8)); a("addi x25, x0, 0", i(0, 25, 0, 0))
+    a("link1: auipc x4, 0", u(4, 0, 0x17)); a("sub x25, x4, x25", r(0x20, 0, 25, 4, 25)); a("addi x25, x25, -3", i(0, 25, 25, -3))
+    a("jalr x26, 20(x4)", i(0, 26, 4, 20, 0x67)); a("addi x26, x0, 0", i(0, 26, 0, 0))
     a("sub x26, x26, x4", r(0x20, 0, 26, 26, 4)); a("addi x26, x26, -15", i(0, 26, 26, -15))
     a("sw x1, 1(x2)", s(2, 2, 1, 1)); a("lw x27, 1(x2)", i(2, 27, 2, 1, 0x03)); a("xori x27, x27, 20", i(4, 27, 27, 20))
     a("addi x28, x0, 1", i(0, 28, 0, 1)); a("addi x29, x0, 1", i(0, 29, 0, 1)); a("addi x30, x0, 1", i(0, 30, 0, 1))
-    a("done: jal x0, done", j(0, 0))
+    a("jal x1, func", j(1, 8))
+    a("done: beq x0, x0, done", b(0, 0, 0, 0))
+    a("func: addi x31, x0, 1", i(0, 31, 0, 1)); a("jalr x0, 0(x1)", i(0, 0, 1, 0, 0x67))
+    a("fail: beq x0, x0, fail", b(0, 0, 0, 0))
     return p
 
 # --- the guide's chips ------------------------------------------------------------------------
@@ -146,5 +155,9 @@ if __name__ == "__main__":
               f" RESULT={x['res']:08X} WD={x['wd']:08X} WE={x['we']} RD={x['rd']} TB={x['tb']} NEXT={x['nxt']:08X}"
               + "".join(f" {k}" for k in DEC2_PM if x[k]))
     print("registers:", " ".join(f"x{k}={v:X}" for k, v in enumerate(rf)))
-    print("x5..x30 all 1:", all(rf[k] == 1 for k in range(5, 31)), " mem[2] =", hex(mem[2]))
-    print("cycles to reach done:", next(n for n, x in enumerate(rows) if x['pc'] == 4 * (len(P) - 1)))
+    done = 4 * next(k for k, (s, _) in enumerate(P) if s.startswith("done:"))
+    print("x5..x31 all 1:", all(rf[k] == 1 for k in range(5, 32)), " mem[2] =", hex(mem[2]), " PC at done:", rows[-1]['pc'] == done)
+    print("cycles to reach done:", next(n for n, x in enumerate(rows) if x['pc'] == done and x['nxt'] == done))
+    for name, kw in [("no jumps", dict(jumps=False)), ("no memory", dict(dmem=False))]:
+        _, rf2, _ = run(P, **kw)
+        print(name + ": fails", [f"x{k}" for k in range(5, 32) if rf2[k] != 1])
