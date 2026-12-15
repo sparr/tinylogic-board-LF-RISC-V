@@ -12,9 +12,9 @@ You build and test every chip in a chip of its own, the `BENCH`, never on the pr
 
 Make the bench once:
 
-1. On the main board, place a `TOGGLE` and a `BIT LIGHT` (press `Space` to open the part finder, type the name, press `Enter`, and click to drop it).
+1. On the main board, place a `TOGGLE` and a `BIT LIGHT` (press `Space` to open the parts window, type the name, press `Enter`, and click to drop it).
 2. Select both (drag a box around them), press `C` to open the `CREATE COMPONENT` window, name the chip `BENCH`, and press `Enter`.
-3. Delete the toggle and the bit light from the main board, and place a `BENCH` from the part finder.
+3. Delete the toggle and the bit light from the main board, and place a `BENCH` from the parts window.
 4. Double-click the `BENCH` to step inside it. Delete the toggle and the bit light in there too: the bench starts empty.
 5. Press `Esc` to step back out.
 

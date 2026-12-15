@@ -65,7 +65,7 @@ Both transistors are drawn the same way by default: power at the top, ground at 
 
 Use as many `POWER` and `GROUND` parts as is convenient: every `POWER` is the same power, and every `GROUND` is the same ground, as if you had wired them all together.
 
-## Game Notes
+## Game notes
 
 The following points apply specifically to Tiny Logic:
 
@@ -245,7 +245,7 @@ From the `NAND3`, move the `C` transistors from one kind of connection to the ot
 
 Check the complementary nature of the two halves of the circuit: in the pull-up, `A` and `B` are in parallel and that pair is in series with `C`; in the pull-down, `A` and `B` are in series and that pair is in parallel with `C`.
 
-**What it does.** The output is 0 when `C` is 1, or when `A` and `B` are both 1. The name spells out the steps: **A**ND (`A` with `B`), then **O**R (with `C`), then **I**nvert. "21" means one 2-input AND group plus 1 single input.
+**What it does:** The output is 0 when `C` is 1, or when `A` and `B` are both 1. The name spells out the steps: **A**ND (`A` with `B`), then **O**R (with `C`), then **I**nvert. "21" means one 2-input AND group plus 1 single input.
 
 | A B C | AOI21 |
 |---|---|
@@ -269,7 +269,7 @@ In the `CREATE COMPONENT` window:
 
 Make the chip `AOI21`.
 
-**What it is for:** any condition of the form "this, or both of those", especially when inverted output is needed. At the end of this chapter you will use one to build `XOR`: its output is 0 when both inputs are 1 (the AND pair) or when both are 0 (a `NOR` of the inputs on `C`).
+**What it is for:** Any condition of the form "this, or both of those", especially when inverted output is needed. At the end of this chapter you will use one to build `XOR`: its output is 0 when both inputs are 1 (the AND pair) or when both are 0 (a `NOR` of the inputs on `C`).
 
 ## `AOI22`
 
@@ -301,7 +301,7 @@ From the `AOI21`:
 2. Pull-up: a `P-MOSFET` for `D` in **parallel** with `C`'s: top pin connected to the top of `C` and the bottoms of `A` and `B`, bottom pin to the output.
 3. Pull-down: an `N-MOSFET` for `D` in **series** below `C`'s: move `C`'s `GROUND` down to it, as you did for `NAND`.
 
-**What it does.** Two AND groups of two inputs each ("22"), ORed, then inverted, in one stage of eight transistors.
+**What it does:** Two AND groups of two inputs each ("22"), ORed, then inverted, in one stage of eight transistors.
 
 | A B C D | AOI22 |
 |---|---|
@@ -337,7 +337,7 @@ In the `CREATE COMPONENT` window:
 
 Make the chip `AOI22`.
 
-**What it is for:** any condition of the form "both of these, or both of those". The standard example is an arithmetic carry. In the next chapter you will build a circuit that adds two numbers, and it needs to "carry" (send a +1 to the addition of the next higher digits) if both digits are 1, OR if exactly one of them is 1 AND it received a carry from the lower digits. This chip is also the core of a **multiplexer**, which uses one signal to choose between two others. More on that later when you build the `MUX2` chip.
+**What it is for:** Any condition of the form "both of these, or both of those". The standard example is an arithmetic carry. In the next chapter you will build a circuit that adds two numbers, and it needs to "carry" (send a +1 to the addition of the next higher digits) if both digits are 1, OR if exactly one of them is 1 AND it received a carry from the lower digits. This chip is also the core of a **multiplexer**, which uses one signal to choose between two others. More on that later when you build the `MUX2` chip.
 
 ## Starting over from `NOT`
 
@@ -462,7 +462,7 @@ From the `NOR3`:
 1. Pull-up: `C`'s `P-MOSFET` comes out of the series chain and goes in **parallel** with the `A`-`B` pair. Delete the wire between `B`'s bottom pin and `C`'s top pin. Wire `B`'s bottom pin to the output, and `C`'s top pin to a new `POWER`.
 2. Pull-down: `C`'s `N-MOSFET` goes in **series** below the `A` and `B` pair. Delete the wires from `A`'s and `B`'s bottom pins to their `GROUND`s (delete those `GROUND`s), and the wire from `C`'s top pin to the output. Wire `A`'s bottom pin, `B`'s bottom pin, and `C`'s top pin together. `C`'s bottom pin stays on its `GROUND`.
 
-**What it does.** **O**R (`A` with `B`), then **A**ND (with `C`), then **I**nvert: the output is 0 when `C` is 1 and at least one of `A` and `B` is 1.
+**What it does:** **O**R (`A` with `B`), then **A**ND (with `C`), then **I**nvert: the output is 0 when `C` is 1 and at least one of `A` and `B` is 1.
 
 | A B C | OAI21 |
 |---|---|

@@ -12,11 +12,11 @@ You do not need the course to follow this guide, but it helps to read the matchi
 
 Course [Chapter 2, Digital Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-2-digital-logic):
 
-2. [Gates](gates.md): Learn about CMOS transistors and build the fifteen gate chips that you will use to build everything else. Course labs: [Inverter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-inverter), [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates).
-3. [Adders](adders.md): Addition, starting with a half adder, then the full adder from the course, up to a 32-bit adder, and then subtraction. Course labs: [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates), [Arithmetic operators](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-arithmetic-operators).
-4. [Multiplexers](mux.md): Choose between inputs, from 1 to 32 bits wide. Course: [Multiplexers](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#multiplexers).
-5. [The calculator](calculator.md): Use the parts so far to build a simple four-operation calculator. Course labs: [Calculator](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator), [Calculator Stimulus](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator-stimulus), [Visual Debug](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-visual-debug).
-6. [Flip-flops](flipflops.md): Build storage that changes once per clock tick, registers, reset, and a Fibonacci sequence generator. Course: [Sequential Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#sequential-logic).
+2. [Gates](gates.md): learn about CMOS transistors and build the fifteen gate chips that you will use to build everything else. Course labs: [Inverter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-inverter), [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates).
+3. [Adders](adders.md): addition, starting with a half adder, then the full adder from the course, up to a 32-bit adder, and then subtraction. Course labs: [Logic Gates](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-logic-gates), [Arithmetic operators](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-arithmetic-operators).
+4. [Multiplexers](mux.md): choose between inputs, from 1 to 32 bits wide. Course: [Multiplexers](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#multiplexers).
+5. [The calculator](calculator.md): use the parts so far to build a simple four-operation calculator. Course labs: [Calculator](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator), [Calculator Stimulus](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-calculator-stimulus), [Visual Debug](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-visual-debug).
+6. [Flip-flops](flipflops.md): build storage that changes once per clock tick, registers, reset, and a Fibonacci sequence generator. Course: [Sequential Logic](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#sequential-logic).
 
 Course [Chapter 4, RISC-V-Subset CPU](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-4-risc-v-subset-cpu):
 
@@ -33,7 +33,7 @@ Course [Chapter 5, Completing Your RISC-V CPU](https://github.com/stevehoover/LF
 14. [Jumps](jumps.md): `jal` and `jalr`, and a function call.
 15. [Loads, stores, and data memory](memory.md): the CPU passes the course's test program.
 
-Beyond the Course:
+Beyond the course:
 
 16. Peripherals: screens, dials, and keys for your programs.
 17. Speed.
