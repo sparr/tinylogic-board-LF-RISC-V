@@ -38,16 +38,17 @@ def store_bytes(d, f3, a):
     return q, e
 
 def load_bytes(q, f3, a):
-    """LOAD_BYTES: the byte, halfword, or word at the address, extended to 32 bits."""
+    """LOAD_BYTES: the byte, halfword, or word at the address, extended to 32 bits, a byte at a time.
+    Assumes halfwords at even addresses and words at multiples of 4."""
     f0, f1, f2, a0, a1 = f3 & 1, f3 >> 1 & 1, f3 >> 2 & 1, a & 1, a >> 1 & 1
     by = [q >> 8 * i & 0xFF for i in range(4)]
     half_lo, half_hi = (by[2], by[3]) if a1 else (by[0], by[1])
     byte = half_hi if a0 else half_lo
-    fill_b = 0xFF if (byte >> 7 and not f2) else 0
-    fill_h = 0xFF if (half_hi >> 7 and not f2) else 0
-    word_b = byte | fill_b << 8 | fill_b << 16 | fill_b << 24
-    word_h = half_lo | half_hi << 8 | fill_h << 16 | fill_h << 24
-    return [word_b, word_h, q, 0][f1 << 1 | f0]
+    sign = (half_hi if f0 else byte) >> 7 & (1 - f2)
+    fill = 0xFF if sign else 0
+    out1 = half_hi if (f0 or f1) else fill
+    out2, out3 = (by[2], by[3]) if f1 else (fill, fill)
+    return byte | out1 << 8 | out2 << 16 | out3 << 24
 
 def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True, lanes=False):
     rom = [w for _, w in prog] + [0] * (words - len(prog))

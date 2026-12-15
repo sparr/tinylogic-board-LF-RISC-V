@@ -7,7 +7,7 @@ The course's CPU loads and stores only whole words, and runs `lb`, `lh`, `lbu`, 
 | Chip | Function | Built from |
 |---|---|---|
 | `STORE_BYTES` | the store data copied onto every byte it may go to, and which bytes to write | splitters, two `MUX2X32`s, `NOT`s, four `OAI21`s, and four `NAND`s |
-| `LOAD_BYTES` | the byte, halfword, or word a load reads, extended to 32 bits | splitters, five `MUX2X8`s, a `MUX4X32`, a `NOT`, and two `AND`s |
+| `LOAD_BYTES` | the byte, halfword, or word a load reads, extended to 32 bits | splitters, seven `MUX2X8`s, a `MUX2`, an `OR`, a `NOT`, and an `AND` |
 
 ## The instructions
 
@@ -70,9 +70,20 @@ Make the chip `STORE_BYTES`, then clear the bench.
 
 ## Loading a byte
 
-A load reads the whole word, and `LOAD_BYTES` picks the part it wants. With the four bytes `b0` to `b3`, `A1` picks a half, `b0` and `b1` or `b2` and `b3`, and `A0` picks a byte of that half. The half is what `lh` and `lhu` read, and the byte is what `lb` and `lbu` read.
+A load reads the whole word, and `LOAD_BYTES` makes the 32-bit value from it one byte at a time. With the word's four bytes `b0` to `b3`, `A1` picks a half, `b0` and `b1` or `b2` and `b3`, and `A0` picks a byte of that half. The half is what `lh` and `lhu` read, and the byte is what `lb` and `lbu` read.
 
-Then the rest of the word is filled: with 0s, or, for `lb` and `lh`, with copies of the top bit. The fill is a whole byte of 0s or of 1s, made the same way as the sign byte in `IMM`. `MUX4X32` then picks the byte, the halfword, or the word by size.
+The rest is filled: with 0s, or, for `lb` and `lh`, with copies of the top bit. The fill is a whole byte of 0s or of 1s, made the same way as the sign byte in `IMM`.
+
+Because halfwords and words are aligned, each byte of the result has few choices:
+
+| Result byte | `lb`, `lbu` | `lh`, `lhu` | `lw` |
+|---|---|---|---|
+| 0 | the byte | the half's low byte | `b0` |
+| 1 | fill | the half's high byte | `b1` |
+| 2 | fill | fill | `b2` |
+| 3 | fill | fill | `b3` |
+
+Byte 0 needs no choice at all. A halfword's address has `A0` at 0, so the byte `A0` picks is the half's low byte. A word's address has `A1` at 0 as well, so the half is `b0` and `b1`, and the byte is `b0`. For the same reason, the half's high byte is `b1` for `lw`, so byte 1 is the half's high byte unless the load is a byte. Bytes 2 and 3 come from the word only for `lw`.
 
 ### `LOAD_BYTES`
 
@@ -80,12 +91,12 @@ Then the rest of the word is filled: with 0s, or, for `lb` and `lh`, with copies
 2. A `32-BIT SPLITTER` on `IN`, at `PINS OF 8`, giving `b0` to `b3`.
 3. A `MUX2X8` with `b0` on `I0`, `b2` on `I1`, and `A1` on `S`: the half's low byte. A second with `b1`, `b3`, and `A1`: the half's high byte.
 4. A third `MUX2X8` with the half's low byte on `I0`, its high byte on `I1`, and `A0` on `S`: the byte.
-5. `8-BIT SPLITTER`s on the byte and on the half's high byte. Their bit 7 (`128`) is the sign of each.
-6. A `NOT` on `F2`, and two `AND`s, each with `NOT F2` and one of the signs: 1 when the load fills with 1s.
-7. Two `MUX2X8`s, each with nothing on `I0`, an `8-BIT NUMBER DIAL` named `-1`, set to `FF` and fixed, on `I1`, and one of the `AND`s on `S`. One dial can feed both. These are the byte's fill and the half's fill.
-8. A `32-BIT SPLITTER`, flipped, at `PINS OF 8`, with the byte on the top pin and the byte's fill on the other three: the byte as a word.
-9. Another, flipped, at `PINS OF 8`, with the half's low byte, its high byte, and the half's fill on the last two: the halfword as a word.
-10. A `MUX4X32` with the byte word on `I0`, the halfword word on `I1`, `IN` on `I2`, nothing on `I3`, `F0` on `S0`, and `F1` on `S1`, into `OUT`.
+5. `8-BIT SPLITTER`s on the byte and on the half's high byte. A `MUX2` picks the sign, with the byte's bit 7 (`128`) on `I0`, the half's high byte's bit 7 on `I1`, and `F0` on `S`.
+6. A `NOT` on `F2`, and an `AND` of it with the sign: 1 when the load fills with 1s.
+7. The fill: a `MUX2X8` with nothing on `I0`, an `8-BIT NUMBER DIAL` named `-1`, set to `FF` and fixed, on `I1`, and the `AND` on `S`.
+8. Byte 1: an `OR` of `F0` and `F1`, and a `MUX2X8` with the fill on `I0`, the half's high byte on `I1`, and the `OR` on `S`.
+9. Bytes 2 and 3: two `MUX2X8`s, each with the fill on `I0`, `F1` on `S`, and `b2` or `b3` on `I1`.
+10. A `32-BIT SPLITTER`, flipped, at `PINS OF 8`, with the byte, byte 1, byte 2, and byte 3 on its pins from the top, into `OUT`.
 
 | `IN` | `F2` | `F1` | `F0` | `A1` | `A0` | `OUT` | |
 |---|---|---|---|---|---|---|---|
