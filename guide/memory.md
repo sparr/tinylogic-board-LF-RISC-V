@@ -27,7 +27,7 @@ On the main board:
 2. A `WORDADDR` just left of it, with an `ALU_SUM` tag on its `A`, and its `ADDR` wired to the memory's address.
 3. On the memory: a `SRC2_VALUE` tag on its data in, an `IS_S` tag on its write, and a `CLK` tag on its clock.
 4. Its data out goes to a `32-BIT TAG` named `LD_DATA`, the course's `$ld_data`.
-5. At the register file, delete the `RESULT` tag on `DATA IN`. Put a `MUX2X32` there, with a `RESULT` tag on `I0`, an `LD_DATA` tag on `I1`, and an `IS_LOAD` tag on `S`. Its `OUT` goes into `DATA IN`.
+5. At the register file, unwire the `RESULT` tag from `DATA IN`. Put a `MUX2X32` there, with that `RESULT` tag on `I0`, an `LD_DATA` tag on `I1`, and an `IS_LOAD` tag on `S`. Its `OUT` goes into `DATA IN`.
 6. In the monitor area, a `32-BIT NUMBER SCREEN` named `LD_DATA` on an `LD_DATA` tag.
 
 The register file now writes the loaded word for a load, and `RESULT` for everything else:
@@ -75,6 +75,6 @@ The course's test passes when `x5` to `x30` are all 1. The guide's version also 
 
 `x1` is `000000F0` because the call wrote its return address over the 21 it held.
 
-That is every instruction the course's CPU runs, each giving the right answer. It takes 60 cycles from the start to `done`. Start it over once more and run the clock: it gets there in a blink.
+That is every instruction the course's CPU runs, each giving the right answer. It takes 60 cycles from the start to `done`. Reset the program then click `PLAY` on the clock to run at speed and it can finish in a few milliseconds.
 
-That finishes the course: a RISC-V CPU, built from transistors up, that runs 31 of RV32I's 47 instructions: all but the system instructions and the byte and halfword loads and stores, which it treats as whole words.
+That finishes the course: a RISC-V CPU, built from transistors up, that runs 32 of RV32I's 40 instructions: all but `ecall` and `ebreak`, and the byte and halfword loads and stores, which it treats as whole words. (The course says 31 of 47. Its 47, from an older edition of the RISC-V spec, includes seven instructions that are now separate extensions, and its 31 leaves out `fence`, which this CPU runs correctly by doing nothing: `fence` makes memory accesses before it take effect before those after it, and this CPU makes them one at a time, in order.)

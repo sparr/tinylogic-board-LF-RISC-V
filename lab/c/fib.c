@@ -4,9 +4,9 @@
 #define TEXT_SCREEN (*(volatile unsigned *)0xFFFFFFF4)
 
 __attribute__((naked, section(".text.start"))) void _start(void) {
-    __asm__("li sp, 0x10400\n"
+    __asm__("li sp, 0x40000400\n"
             "call main\n"
-            "1: j 1b\n");
+            "ebreak\n");
 }
 
 static void print_hex(unsigned n) {

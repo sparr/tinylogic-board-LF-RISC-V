@@ -1,4 +1,5 @@
-"""The CPU of chapters 12 to 15 with the I/O of chapter 16, for the guide's tables.
+"""The CPU of chapters 12 to 15 with the I/O of chapter 16, for the guide's tables; with lanes=True,
+chapter 18's byte and halfword loads and stores, and with halt=True, chapter 19's halt and jalr target.
 
 Address bit 31 picks I/O instead of data memory, and bits 3 and 2 pick the device. With x0 as the
 base, a negative offset reaches each one in a single instruction (-16(x0) is FFFFFFF0):
@@ -50,7 +51,7 @@ def load_bytes(q, f3, a):
     out2, out3 = (by[2], by[3]) if f1 else (fill, fill)
     return byte | out1 << 8 | out2 << 16 | out3 << 24
 
-def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True, lanes=False):
+def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=True, lanes=False, halt=False):
     rom = [w for _, w in prog] + [0] * (words - len(prog))
     mem = list(ram or []) + [0] * (words - len(ram or []))
     pc, rf, rows = 0, [0] * 32, []
@@ -63,18 +64,25 @@ def run(prog, cycles=200, words=256, ram=None, keys=(), dial=0, stop_at_done=Tru
         pc4 = (pc + 4) & M32; br_tgt = (pc + im) & M32
         o = R.alu(s1, s2, im, fn["FUNCT3"], fn["I30"], t["IS_R"])
         res = R.result(o, d2, t["IS_S"], im, pc4, br_tgt)
-        io = io_decode(o["SUM"], t["IS_S"], d2["IS_LOAD"])
-        dev_data = [dial, 0, int(bool(keys)), keys[0] if keys else 0][io["DEV"]]
-        word = mem[(o["SUM"] >> 2) % words]
         f3 = fn["FUNCT3"]
-        if lanes: word = load_bytes(word, f3, o["SUM"] & 3)
-        ld = dev_data if io["IO"] else word
-        wd = ld if d2["IS_LOAD"] else res
-        we = M.wr_en(w)
         tb = M.taken_br(s1, s2, d)
         nxt = br_tgt if (tb or d2["IS_JAL"]) else pc4
-        if d2["IS_JALR"]: nxt = o["SUM"]
-        rows.append(dict(pc=pc, instr=w, s1=s1, s2=s2, res=res, ld=ld, nxt=nxt, **io))
+        if d2["IS_JALR"]: nxt = o["SUM"] & ~1 if halt else o["SUM"]   # chapter 19 clears bit 0
+        h = 0
+        if halt:   # HALT: SYSTEM opcode, a misaligned load or store, or a jump to an address with bit 1 set
+            a = o["SUM"] & 3
+            mis = (w & 0x5F) == 0x03 and ((a & 1 and f3 & 3) or (a & 2 and f3 & 2))
+            h = int((w & 0x7F) == 0x73 or bool(mis) or bool(nxt & 2))
+            if h: nxt = pc
+        is_s, is_load = t["IS_S"] and not h, d2["IS_LOAD"] and not h
+        io = io_decode(o["SUM"], is_s, is_load)
+        dev_data = [dial, 0, int(bool(keys)), keys[0] if keys else 0][io["DEV"]]
+        word = mem[(o["SUM"] >> 2) % words]
+        if lanes: word = load_bytes(word, f3, o["SUM"] & 3)
+        ld = dev_data if io["IO"] else word
+        wd = ld if is_load else res
+        we = M.wr_en(w) and not h
+        rows.append(dict(pc=pc, instr=w, s1=s1, s2=s2, res=res, ld=ld, nxt=nxt, halt=h, **io))
         if io["MEM_W"]:
             k = (o["SUM"] >> 2) % words
             if lanes:
@@ -123,7 +131,7 @@ def words(path):
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         P = words(sys.argv[1])
-        rows, rf, mem, out, tty = run(P, cycles=100000)
+        rows, rf, mem, out, tty = run(P, cycles=100000, lanes=True, halt=True)
         print(f"{len(rows)} cycles, PC held at {rows[-1]['pc']:X}")
         print("screen:", "".join(chr(c) for c in tty))
         print("NUMBER_SCREEN:", f"{out[-1]:08X}" if out else "never written")

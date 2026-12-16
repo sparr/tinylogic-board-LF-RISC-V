@@ -18,7 +18,7 @@ $next_pc[31:0] = $reset ? 32'b0 :
 
 ## On the main board
 
-1. In the `PC` loop, delete the `TAKEN_BR` tag on the branch mux's `S`. Put an `OR` there, on `TAKEN_BR` and `IS_JAL` tags.
+1. In the `PC` loop, unwire the `TAKEN_BR` tag from the branch mux's `S`. Put an `OR` there, with that `TAKEN_BR` tag on one input and an `IS_JAL` tag on the other, and its output on `S`.
 2. Delete the wire from the branch mux's `OUT` to the reset mux's `I0`, and move the reset mux and the `REG32` to the right to make room.
 3. In the gap, a `MUX2X32` with the branch mux's `OUT` on `I0`, an `ALU_SUM` tag on `I1`, and an `IS_JALR` tag on `S`. Its `OUT` goes to the reset mux's `I0`.
 
@@ -54,4 +54,4 @@ Start the program over and step through it. Everything up to `B0` is as before. 
 - At `EC`, `jal x1, func` writes `F0`, the address of `done`, into `x1`, and jumps to `func` at `F4`. `func` sets `x31` to 1, and `jalr x0, 0(x1)` jumps back to the address in `x1`: `done`. Its `rd` is `x0`, so it writes nothing. That is how RISC-V writes a jump that doesn't link, and how a function returns.
 - `done` branches to itself, and the `PC` stays at `F0`.
 
-`x25`, `x26`, and `x31` are now 1. Only `x27` is left, for the next chapter.
+`x25`, `x26`, and `x31` are now 1. Only `x27` is left, loading from memory, in the next chapter.

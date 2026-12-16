@@ -1,6 +1,6 @@
 # Bytes and halfwords
 
-The course's CPU loads and stores only whole words, and runs `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh` as if they were `lw` and `sw`. Programs written by hand can avoid them, but compiled programs can't: C compilers use byte and halfword instructions for text, for small numbers, and for copying memory, even in programs that declare only 32-bit variables. This chapter adds the six missing 8- an 16- bit memory instructions, so the next chapter's compiled programs run correctly.
+The course's CPU loads and stores only whole words, and runs `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh` as if they were `lw` and `sw`. Programs written by hand can avoid them, but compiled programs can't: C compilers use byte and halfword instructions for text, for small numbers, and for copying memory, even in programs that declare only 32-bit variables. This chapter adds the six missing 8- an 16- bit memory instructions, so compiled programs run correctly.
 
 | Chip | Function | Built from |
 |---|---|---|
@@ -23,7 +23,7 @@ A word is four bytes. Byte 0 is bits 7 to 0, the lowest, and it is at the word's
 
 `F1` and `F0` give the size. `F2` says whether a load is **unsigned**: `lbu` and `lhu` fill the rest of the register with 0s, and `lb` and `lh` copy the top bit of what they read, as `IMM` does with the immediate's sign. The byte `86` loads as `00000086` with `lbu`, and as `FFFFFF86`, -122, with `lb`.
 
-The address's bits 1 and 0, `A1` and `A0`, say where in the word the byte or halfword is. Compilers keep every halfword at an even address and every word at a multiple of 4, so the CPU only needs to handle those. A real RISC-V chip either handles the others or stops the program with an error. This CPU does neither, and gives a wrong answer.
+The address's bits 1 and 0, `A1` and `A0`, say where in the word the byte or halfword is. Compilers keep every halfword at an even address and every word at a multiple of 4, so the CPU only needs to handle those. A real RISC-V chip either handles the others or stops the program with an error. For now, this CPU gives a wrong answer; [Halting](halt.md) makes it stop.
 
 ## Storing a byte
 
@@ -192,3 +192,8 @@ Reset and run it. After 18 cycles the `PC` holds at `44`, and the registers are:
 On the CPU before this chapter, every load in it reads the whole word, so `x5` to `x11` are all `12F4A586`, and the `sh` writes `0000BEEF` over the whole word.
 
 Then run the course's [test program](decode2.md) once more. It uses only `lw` and `sw`, and should still pass.
+
+
+## What the CPU runs now
+
+RV32I has 40 instructions. This CPU now runs 38 of them correctly. The other two are `ecall` and `ebreak`, which it runs as nothing, and a load or store at an address that isn't aligned still gives a wrong answer. The [next chapter](halt.md) makes all of those stop the CPU.

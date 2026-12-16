@@ -2,8 +2,6 @@
 
 The CPU passes the course's test, but the only way to see what a program did is to open the register file and read it. A real computer has **peripherals**: screens, keyboards, and other devices that a program writes to and reads from. This chapter adds four, using the instructions the CPU already has. A program prints to a text screen, shows a number, reads a dial, and reads keys from the keyboard.
 
-<!-- draft: nothing in this chapter has been built in the game yet. Untested: the TEXT SCREEN printing on the rising edge of CLOCK while WRITE is 1, its CLEAR pin, the parts window names TEXT SCREEN and KEYBOARD, how the keyboard's NEXT pin moves on to the next key (assumed: on a rising edge), and whether the keyboard, with a DFF's Q straight on its NEXT, keeps the core on PATH FAST (AND(Q, NOT CLK) on NEXT was tested and went SLOW: "a clock pin fed through logic") (the game's list of slow-path reasons names keyboard parts). -->
-
 ## Memory-mapped I/O
 
 The CPU talks to memory with `lw` and `sw`. The simplest way to reach a device is to give it an address, so that `sw` to that address writes to the device, and `lw` from it reads from the device. This is **memory-mapped I/O**, and it is how most RISC-V systems do it.
