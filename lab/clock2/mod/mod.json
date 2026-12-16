@@ -1,0 +1,1 @@
+{"id": "lf-clock2", "name": "lf clock2", "author": "", "version": "0.1", "description": "Adds a second clock driving a 32-bit counter, and measures its rate with the board's first clock paused and at MAX.", "enabled": true}
