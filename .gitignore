@@ -20,3 +20,6 @@ __pycache__/
 /lab/*/src/
 /lab/*/data/
 /lab/*/build/
+# Output of lab/c/build.sh
+/lab/c/*.elf
+/lab/c/*.s
