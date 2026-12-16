@@ -3,3 +3,5 @@
 __pycache__/
 # Generated synthesis output
 /synth/out/
+# Generated MUL8 tables and test program (lab/mul/gen.py)
+/lab/mul/out/
