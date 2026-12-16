@@ -1,0 +1,56 @@
+randint without division
+
+randint divided by 127773 on every call, a software divide of about 250
+instructions on a CPU without the M extension. Explosions call it twice for
+each of hundreds of particles a frame. Carta's method gives the same
+16807 * x mod (2^31 - 1) with shifts and adds for 1 <= x <= 2^31 - 2, checked
+against the original for every 32-bit seed; other seeds keep the old code.
+
+diff --git a/random.c b/random.c
+index cdd3945..3312124 100644
+--- a/random.c
++++ b/random.c
+@@ -24,6 +24,20 @@
+ 
+ static int rand_seed;
+ 
++/* v * 16807, as v * 7 five times: with no multiply instruction, a call to __mulsi3 costs far more.
++   The empty asm keeps the compiler from folding the steps back into one multiply. */
++static unsigned int mul16807 (unsigned int v)
++{
++	int i;
++
++	for (i = 0; i < 5; i++)
++	{
++		v = (v << 3) - v;
++		__asm__ ("" : "+r" (v));
++	}
++	return v;
++}
++
+ /*
+  * Portable random number generator implementing the recursion:
+  *     IX = 16807 * IX MOD (2**(31) - 1)
+@@ -36,7 +50,21 @@ int randint (void)
+ {
+ 	int k1;
+ 	int ix = rand_seed;
+-	
++
++	/* Carta's method: the same result for 1 <= ix <= 2^31 - 2, with no division. */
++	if (ix > 0 && ix < 2147483647)
++	{
++		unsigned int lo = mul16807 ((unsigned int)ix & 0xFFFF);
++		unsigned int hi = mul16807 ((unsigned int)ix >> 16);
++
++		lo += (hi & 0x7FFF) << 16;
++		lo += hi >> 15;
++		if (lo > 2147483647u)
++			lo -= 2147483647u;
++		rand_seed = (int)lo;
++		return rand_seed;
++	}
++
+ 	k1 = ix / 127773;
+ 	ix = 16807 * (ix - k1 * 127773) - k1 * 2836;
+ 	if (ix < 0)

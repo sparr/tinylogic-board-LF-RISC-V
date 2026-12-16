@@ -1,0 +1,29 @@
+Write messages to the text screen
+
+info_message also gives each message to gfx_log_text, which the platform layer
+writes to the text screen as a log the player can read later.
+
+diff --git a/alg_main.c b/alg_main.c
+index 70b8d14..60aee77 100644
+--- a/alg_main.c
++++ b/alg_main.c
+@@ -1223,6 +1223,7 @@ void display_break_pattern (void)
+ 
+ void info_message (char *message)
+ {
++	gfx_log_text (message);
+ 	strcpy (message_string, message);
+ 	message_count = 37;
+ //	snd_play_sample (SND_BEEP);
+diff --git a/gfx.h b/gfx.h
+index c886b5c..bdf836c 100644
+--- a/gfx.h
++++ b/gfx.h
+@@ -143,6 +143,7 @@ void gfx_clear_display (void);
+ void gfx_clear_text_area (void);
+ void gfx_clear_area (int tx, int ty, int bx, int by);
+ void gfx_display_pretty_text (int tx, int ty, int bx, int by, char *txt);
++void gfx_log_text (char *txt);
+ void gfx_draw_scanner (void);
+ void gfx_set_clip_region (int tx, int ty, int bx, int by);
+ void gfx_polygon (int num_points, int *poly_list, int face_colour);

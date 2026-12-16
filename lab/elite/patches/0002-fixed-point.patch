@@ -1,0 +1,1946 @@
+Fixed point in place of double
+
+Positions are 24.8 (POS_SHIFT), unit vectors, matrices, and cosines have 14
+fraction bits (UNIT_ONE), and vector.h's mulsh() multiplies them with 32-bit
+products only. The CPU has no floating point and no multiply, so soft double
+cost about 3.2M instructions a frame on the title screen. See ../PLAN.md,
+"Number formats".
+
+Ship drawing normalizes a ship type's face normals once and turns model points
+with one multiply a term.
+
+diff --git a/alg_main.c b/alg_main.c
+index ef1246e..70b8d14 100644
+--- a/alg_main.c
++++ b/alg_main.c
+@@ -536,8 +536,8 @@ void auto_dock (void)
+ 	ship.location.z = 0;
+ 	
+ 	set_init_matrix (ship.rotmat);
+-	ship.rotmat[2].z = 1;
+-	ship.rotmat[0].x = -1;
++	ship.rotmat[2].z = UNIT_ONE;
++	ship.rotmat[0].x = -UNIT_ONE;
+ 	ship.type = -96;
+ 	ship.velocity = flight_speed;
+ 	ship.acceleration = 0;
+@@ -624,7 +624,7 @@ void run_escape_sequence (void)
+ 	flight_climb = 0;
+ 
+ 	set_init_matrix (rotmat);
+-	rotmat[2].z = 1.0;
++	rotmat[2].z = UNIT_ONE;
+ 	
+ 	newship = add_new_ship (SHIP_COBRA3, 0, 0, 200, rotmat, -127, -127);
+ 	universe[newship].velocity = 7;
+@@ -645,7 +645,7 @@ void run_escape_sequence (void)
+ 
+ 		universe[newship].location.x = 0;
+ 		universe[newship].location.y = 0;
+-		universe[newship].location.z += 2;
++		universe[newship].location.z += P(2);
+ 
+ 		gfx_display_centre_text (358, "Escape pod launched - Ship auto-destuct initiated.", 120, GFX_COL_WHITE);
+ 		
+@@ -664,7 +664,7 @@ void run_escape_sequence (void)
+ 			for (i = 0; i < MAX_UNIV_OBJECTS; i++)
+ 			{
+ 				if (universe[i].type != 0)
+-					universe[i].location.z -= 1500;
++					universe[i].location.z -= P(1500);
+ 			}
+ 
+ 		}
+diff --git a/docked.c b/docked.c
+index dc49754..af2cf1d 100644
+--- a/docked.c
++++ b/docked.c
+@@ -20,6 +20,7 @@
+ #include <ctype.h>
+ 
+ #include "config.h"
++#include "vector.h"
+ #include "gfx.h"
+ #include "elite.h"
+ #include "planet.h"
+@@ -100,7 +101,7 @@ int calc_distance_to_planet (struct galaxy_seed from_planet, struct galaxy_seed
+ 	dy = dy / 2;
+ 	dy = dy * dy;
+ 
+-	light_years = sqrt(dx + dy);
++	light_years = isqrt32 (dx + dy);
+ 	light_years *= 4;
+ 
+ 	return light_years;
+diff --git a/intro.c b/intro.c
+index 990b2c7..e6090c6 100644
+--- a/intro.c
++++ b/intro.c
+@@ -73,10 +73,10 @@ void initialise_intro2 (void)
+ 
+ void update_intro1 (void)
+ {
+-	universe[0].location.z -= 100;
++	universe[0].location.z -= P(100);
+ 
+-	if (universe[0].location.z < 384)
+-		universe[0].location.z = 384;
++	if (universe[0].location.z < P(384))
++		universe[0].location.z = P(384);
+ 
+ 	gfx_clear_display();
+ 
+@@ -98,12 +98,12 @@ void update_intro2 (void)
+ 	if ((show_time >= 140) && (direction < 0))
+ 		direction = -direction;
+ 
+-	universe[0].location.z += direction;
++	universe[0].location.z += direction << POS_SHIFT;
+ 
+-	if (universe[0].location.z < min_dist[ship_no])
+-		universe[0].location.z = min_dist[ship_no];
++	if (universe[0].location.z < (min_dist[ship_no] << POS_SHIFT))
++		universe[0].location.z = min_dist[ship_no] << POS_SHIFT;
+ 
+-	if (universe[0].location.z > 4500)
++	if (universe[0].location.z > P(4500))
+ 	{
+ 		do
+ 		{
+diff --git a/missions.c b/missions.c
+index ea36df6..f9f8cb8 100644
+--- a/missions.c
++++ b/missions.c
+@@ -207,7 +207,7 @@ void constrictor_mission_brief (void)
+ 	{
+ 		gfx_clear_area (310, 50, 510, 180);
+ 		update_universe ();
+-		universe[0].location.z = 600;
++		universe[0].location.z = P(600);
+ 		gfx_update_screen();
+ 		kbd_poll_keyboard();
+ 	} while (!kbd_space_pressed);
+diff --git a/pilot.c b/pilot.c
+index 9c54d42..cfc1639 100644
+--- a/pilot.c
++++ b/pilot.c
+@@ -45,25 +45,25 @@
+ void fly_to_vector (struct univ_object *ship, Vector vec)
+ {
+ 	Vector nvec;
+-	double direction;
+-	double dir;
++	int32_t direction;
++	int32_t dir;
+ 	int rat;
+-	double rat2;
+-	double cnt2;
++	int32_t rat2;
++	int32_t cnt2;
+ 
+ 	rat = 3;
+-	rat2 = 0.1666;
+-	cnt2 = 0.8055;
++	rat2 = U(0.1666);
++	cnt2 = U(0.8055);
+ 
+ 	nvec = unit_vector(&vec);
+ 	direction = vector_dot_product (&nvec, &ship->rotmat[2]); 
+ 	
+-	if (direction < -0.6666)
++	if (direction < U(-0.6666))
+ 		rat2 = 0;
+ 
+ 	dir = vector_dot_product (&nvec, &ship->rotmat[1]);
+ 
+-	if (direction < -0.861)
++	if (direction < U(-0.861))
+ 	{
+ 		ship->rotx = (dir < 0) ? 7 : -7;
+ 		ship->rotz = 0;
+@@ -72,7 +72,7 @@ void fly_to_vector (struct univ_object *ship, Vector vec)
+ 
+ 	ship->rotx = 0;
+ 	
+-	if ((fabs(dir) * 2) >= rat2)
++	if ((abs(dir) * 2) >= rat2)
+ 	{
+ 		ship->rotx = (dir < 0) ? rat : -rat;
+ 	}
+@@ -83,7 +83,7 @@ void fly_to_vector (struct univ_object *ship, Vector vec)
+ 
+ 		ship->rotz = 0;
+ 
+-		if ((fabs(dir) * 2) >= rat2)
++		if ((abs(dir) * 2) >= rat2)
+ 		{
+ 			ship->rotz = (dir < 0) ? rat : -rat;
+ 
+@@ -92,7 +92,7 @@ void fly_to_vector (struct univ_object *ship, Vector vec)
+ 		}		
+ 	}
+ 
+-	if (direction <= -0.167)
++	if (direction <= U(-0.167))
+ 	{
+ 		ship->acceleration = -1;
+ 		return;
+@@ -137,9 +137,9 @@ void fly_to_station_front (struct univ_object *ship)
+ 	vec.y = universe[1].location.y - ship->location.y;
+ 	vec.z = universe[1].location.z - ship->location.z;
+ 
+-	vec.x += universe[1].rotmat[2].x * 768;
+-	vec.y += universe[1].rotmat[2].y * 768;
+-	vec.z += universe[1].rotmat[2].z * 768;
++	vec.x += MUL_U(P(768), universe[1].rotmat[2].x);
++	vec.y += MUL_U(P(768), universe[1].rotmat[2].y);
++	vec.z += MUL_U(P(768), universe[1].rotmat[2].z);
+ 
+ 	fly_to_vector (ship, vec);	
+ }
+@@ -170,7 +170,7 @@ void fly_to_docking_bay (struct univ_object *ship)
+ {
+ 	Vector diff;
+ 	Vector vec;
+-	double dir;
++	int32_t dir;
+ 
+ 	diff.x = ship->location.x - universe[1].location.x;
+ 	diff.y = ship->location.y - universe[1].location.y;
+@@ -189,17 +189,17 @@ void fly_to_docking_bay (struct univ_object *ship)
+ 			ship->rotz = -ship->rotz;
+ 		}
+ 
+-		if (fabs(vec.x) >= 0.0625)
++		if (abs(vec.x) >= U(0.0625))
+ 		{
+ 			ship->acceleration = 0;
+ 			ship->velocity = 1;
+ 			return;
+ 		}
+ 
+-		if (fabs(vec.y) > 0.002436)
++		if (abs(vec.y) > U(0.002436))
+ 			ship->rotx = (vec.y < 0) ? -1 : 1;
+ 
+-		if (fabs(vec.y) >= 0.0625)
++		if (abs(vec.y) >= U(0.0625))
+ 		{
+ 			 ship->acceleration = 0;
+ 			 ship->velocity = 1;
+@@ -211,7 +211,7 @@ void fly_to_docking_bay (struct univ_object *ship)
+ 
+ 	dir = vector_dot_product (&ship->rotmat[0], &universe[1].rotmat[1]);
+ 
+-	if (fabs(dir) >= 0.9166)
++	if (abs(dir) >= U(0.9166))
+ 	{
+ 		ship->acceleration++;
+ 		ship->rotz = 127;
+@@ -231,8 +231,8 @@ void auto_pilot_ship (struct univ_object *ship)
+ {
+ 	Vector diff;
+ 	Vector vec;
+-	double dist;
+-	double dir;
++	int32_t dist;
++	int32_t dir;
+ 	
+ 	if ((ship->flags & FLG_FLY_TO_PLANET) ||
+ 		((ship_count[SHIP_CORIOLIS] == 0) && (ship_count[SHIP_DODEC] == 0)))
+@@ -245,9 +245,9 @@ void auto_pilot_ship (struct univ_object *ship)
+ 	diff.y = ship->location.y - universe[1].location.y;	
+ 	diff.z = ship->location.z - universe[1].location.z;	
+ 
+-	dist = sqrt (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
++	dist = vector_length (diff.x, diff.y, diff.z);
+ 
+-	if (dist < 160)
++	if (dist < P(160))
+ 	{
+ 		ship->flags |= FLG_REMOVE;		// Ship has docked.
+ 		return;
+@@ -256,7 +256,7 @@ void auto_pilot_ship (struct univ_object *ship)
+ 	vec = unit_vector (&diff);	
+ 	dir = vector_dot_product (&universe[1].rotmat[2], &vec);
+ 
+-	if (dir < 0.9722)
++	if (dir < U(0.9722))
+ 	{
+ 		fly_to_station_front (ship);
+ 		return;
+@@ -264,7 +264,7 @@ void auto_pilot_ship (struct univ_object *ship)
+ 
+ 	dir = vector_dot_product (&ship->rotmat[2], &vec);
+ 
+-	if (dir < -0.9444)
++	if (dir < U(-0.9444))
+ 	{
+ 		fly_to_docking_bay (ship);
+ 		return;
+diff --git a/shipdata.h b/shipdata.h
+index eae43e8..09d8ee5 100644
+--- a/shipdata.h
++++ b/shipdata.h
+@@ -62,7 +62,7 @@ struct ship_data
+ 	int num_faces;
+ 	int max_loot;
+ 	int scoop_type;
+-	double size;
++	int size;
+ 	int front_laser;
+ 	int bounty;
+ 	int vanish_point;
+diff --git a/space.c b/space.c
+index 25129df..c9e0567 100644
+--- a/space.c
++++ b/space.c
+@@ -60,38 +60,47 @@ int hyper_galactic;
+ 
+ 
+ 
+-void rotate_x_first (double *a, double *b, int direction)
++/*
++ * Rotate a pair of direction parts by a small fixed angle. New Kind's x / 19 becomes a multiply
++ * by 3449 / 65536 (0.052627, against 0.052632): RV32I has no divide instruction.
++ */
++
++void rotate_x_first (int32_t *a, int32_t *b, int direction)
+ {
+-	double fx,ux;
++	int32_t fx,ux;
+ 
+ 	fx = *a;
+ 	ux = *b;
+ 
+ 	if (direction < 0)
+ 	{	
+-		*a = fx - (fx / 512) + (ux / 19);
+-		*b = ux - (ux / 512) - (fx / 19);
++		*a = fx - (fx >> 9) + mulsh (ux, 3449, 16);
++		*b = ux - (ux >> 9) - mulsh (fx, 3449, 16);
+ 	}
+ 	else
+ 	{
+-		*a = fx - (fx / 512) - (ux / 19);
+-		*b = ux - (ux / 512) + (fx / 19);
++		*a = fx - (fx >> 9) - mulsh (ux, 3449, 16);
++		*b = ux - (ux >> 9) + mulsh (fx, 3449, 16);
+ 	}
+ }
+ 
+ 
+-void rotate_vec (struct vector *vec, double alpha, double beta)
++/*
++ * Rotate a direction by roll and climb, each in 256ths of a radian, as New Kind's alpha and beta.
++ */
++
++void rotate_vec (struct vector *vec, int roll, int climb)
+ {
+-	double x,y,z;
++	int32_t x,y,z;
+ 	
+ 	x = vec->x;
+ 	y = vec->y;
+ 	z = vec->z;
+ 
+-	y = y - alpha * x;
+-	x = x + alpha * y;
+-	y = y - beta * z;
+-	z = z + beta * y;
++	y = y - MUL_8(x, roll);
++	x = x + MUL_8(y, roll);
++	y = y - MUL_8(z, climb);
++	z = z + MUL_8(y, climb);
+ 	
+ 	vec->x = x;
+ 	vec->y = y;
+@@ -105,15 +114,15 @@ void rotate_vec (struct vector *vec, double alpha, double beta)
+ 
+ void move_univ_object (struct univ_object *obj)
+ {
+-	double x,y,z;
+-	double k2;
+-	double alpha;
+-	double beta;
++	int32_t x,y,z;
++	int32_t k2;
++	int alpha;
++	int beta;
+ 	int rotx,rotz;
+-	double speed;
++	int speed;
+ 	
+-	alpha = flight_roll / 256.0;
+-	beta = flight_climb / 256.0;
++	alpha = flight_roll;	/* in 256ths */
++	beta = flight_climb;
+ 	
+ 	x = obj->location.x;
+ 	y = obj->location.y;
+@@ -123,11 +132,11 @@ void move_univ_object (struct univ_object *obj)
+ 	{ 
+ 		if (obj->velocity != 0)
+ 		{
+-			speed = obj->velocity;
+-			speed *= 1.5; 	
+-			x += obj->rotmat[2].x * speed; 
+-			y += obj->rotmat[2].y * speed; 
+-			z += obj->rotmat[2].z * speed; 
++			/* velocity * 1.5 along the nose, in positions: * 3 * 256 / 2 / UNIT_ONE */
++			speed = obj->velocity * 3;
++			x += mulsh (obj->rotmat[2].x, speed, UNIT_SHIFT + 1 - POS_SHIFT);
++			y += mulsh (obj->rotmat[2].y, speed, UNIT_SHIFT + 1 - POS_SHIFT);
++			z += mulsh (obj->rotmat[2].z, speed, UNIT_SHIFT + 1 - POS_SHIFT);
+ 		}
+ 
+ 		if (obj->acceleration != 0)
+@@ -142,21 +151,21 @@ void move_univ_object (struct univ_object *obj)
+ 		}
+ 	}
+ 	
+-	k2 = y - alpha * x;
+-	z = z + beta * k2;
+-	y = k2 - z * beta;
+-	x = x + alpha * y;
++	k2 = y - MUL_8(x, alpha);
++	z = z + MUL_8(k2, beta);
++	y = k2 - MUL_8(z, beta);
++	x = x + MUL_8(y, alpha);
+ 
+-	z = z - flight_speed;
++	z = z - (flight_speed << POS_SHIFT);
+ 
+ 	obj->location.x = x;
+ 	obj->location.y = y;
+ 	obj->location.z = z;	
+ 
+-	obj->distance = sqrt (x*x + y*y + z*z);
++	obj->distance = vector_length (x, y, z) >> POS_SHIFT;
+ 	
+ 	if (obj->type == SHIP_PLANET)
+-		beta = 0.0;
++		beta = 0;
+ 	
+ 	rotate_vec (&obj->rotmat[2], alpha, beta);
+ 	rotate_vec (&obj->rotmat[1], alpha, beta);
+@@ -228,27 +237,27 @@ void dock_player (void)
+ int is_docking (int sn)
+ {
+ 	struct vector vec;
+-	double fz;
+-	double ux;
++	int32_t fz;
++	int32_t ux;
+ 
+ 	if (auto_pilot)		// Don't want it to kill anyone!
+ 		return 1;
+ 	
+ 	fz = universe[sn].rotmat[2].z;
+ 
+-	if (fz > -0.90)
++	if (fz > U(-0.90))
+ 		return 0;
+ 	
+ 	vec = unit_vector (&universe[sn].location);
+ 
+-	if (vec.z < 0.927)
++	if (vec.z < U(0.927))
+ 		return 0;
+ 	
+ 	ux = universe[sn].rotmat[1].x;
+ 	if (ux < 0)
+ 		ux = -ux;
+ 	
+-	if (ux < 0.84)
++	if (ux < U(0.84))
+ 		return 0;
+ 	 
+ 	return 1;
+@@ -268,39 +277,40 @@ void do_game_over (void)
+ 
+ void update_altitude (void)
+ {
+-	double x,y,z;
+-	double dist;
++	int32_t x,y,z;
++	int32_t dist;
+ 	
+ 	myship.altitude = 255;
+ 
+ 	if (witchspace)
+ 		return;
+ 	
+-	x = fabs(universe[0].location.x);
+-	y = fabs(universe[0].location.y);
+-	z = fabs(universe[0].location.z);
++	x = abs(universe[0].location.x);
++	y = abs(universe[0].location.y);
++	z = abs(universe[0].location.z);
+ 	
+-	if ((x > 65535) || (y > 65535) || (z > 65535))
++	if ((x > P(65535)) || (y > P(65535)) || (z > P(65535)))
+ 		return;
+ 
+-	x /= 256;
+-	y /= 256;
+-	z /= 256;
++	/* each part / 256, with 4 fraction bits; the sum of squares then has 8 */
++	x >>= POS_SHIFT + 4;
++	y >>= POS_SHIFT + 4;
++	z >>= POS_SHIFT + 4;
+ 	
+ 	dist = (x * x) + (y * y) + (z * z);
+ 
+-	if (dist > 65535)
++	if (dist > (65535 << 8))
+ 		return;
+ 	
+-	dist -= 9472;
+-	if (dist < 1)
++	dist -= 9472 << 8;
++	if (dist < (1 << 8))
+ 	{
+ 		myship.altitude = 0;
+ 		do_game_over ();
+ 		return;
+ 	}
+ 
+-	dist = sqrt (dist);
++	dist = isqrt32 (dist) >> 4;
+ 	if (dist < 1)
+ 	{
+ 		myship.altitude = 0;
+@@ -325,9 +335,9 @@ void update_cabin_temp (void)
+ 	if (ship_count[SHIP_CORIOLIS] || ship_count[SHIP_DODEC])
+ 		return;
+ 	
+-	x = abs((int)universe[1].location.x);
+-	y = abs((int)universe[1].location.y);
+-	z = abs((int)universe[1].location.z);
++	x = abs(universe[1].location.x) >> POS_SHIFT;
++	y = abs(universe[1].location.y) >> POS_SHIFT;
++	z = abs(universe[1].location.z) >> POS_SHIFT;
+ 	
+ 	if ((x > 65535) || (y > 65535) || (z > 65535))
+ 		return;
+@@ -432,14 +442,14 @@ void damage_ship (int damage, int front)
+ 
+ void make_station_appear (void)
+ {
+-	double px,py,pz;
+-	double sx,sy,sz;
++	int px,py,pz;
++	int sx,sy,sz;
+ 	Vector vec;
+ 	Matrix rotmat;
+ 	
+-	px = universe[0].location.x;
+-	py = universe[0].location.y;
+-	pz = universe[0].location.z;
++	px = universe[0].location.x >> POS_SHIFT;
++	py = universe[0].location.y >> POS_SHIFT;
++	pz = universe[0].location.z >> POS_SHIFT;
+ 	
+ 	vec.x = (rand() & 32767) - 16384;	
+ 	vec.y = (rand() & 32767) - 16384;	
+@@ -447,15 +457,15 @@ void make_station_appear (void)
+ 
+ 	vec = unit_vector (&vec);
+ 
+-	sx = px - vec.x * 65792;
+-	sy = py - vec.y * 65792;
+-	sz = pz - vec.z * 65792;
++	sx = px - MUL_U(65792, vec.x);
++	sy = py - MUL_U(65792, vec.y);
++	sz = pz - MUL_U(65792, vec.z);
+ 
+ //	set_init_matrix (rotmat);
+ 	
+-	rotmat[0].x = 1.0;
+-	rotmat[0].y = 0.0;
+-	rotmat[0].z = 0.0;
++	rotmat[0].x = UNIT_ONE;
++	rotmat[0].y = 0;
++	rotmat[0].z = 0;
+ 
+ 	rotmat[1].x = vec.x;
+ 	rotmat[1].y = vec.z;
+@@ -496,7 +506,7 @@ void check_docking (int i)
+ 
+ void switch_to_view (struct univ_object *flip)
+ {
+-	double tmp;
++	int32_t tmp;
+ 	
+ 	if ((current_screen == SCR_REAR_VIEW) ||
+ 		(current_screen == SCR_GAME_OVER))
+@@ -701,9 +711,9 @@ void update_scanner (void)
+ 			(universe[i].flags & FLG_CLOAKED))
+ 			continue;
+ 	
+-		x = universe[i].location.x / 256;
+-		y = universe[i].location.y / 256;
+-		z = universe[i].location.z / 256;
++		x = universe[i].location.x / (256 << POS_SHIFT);
++		y = universe[i].location.y / (256 << POS_SHIFT);
++		z = universe[i].location.z / (256 << POS_SHIFT);
+ 
+ 		x1 = x;
+ 		y1 = -z / 4;
+@@ -767,8 +777,8 @@ void update_compass (void)
+ 	
+ 	dest = unit_vector (&universe[un].location);
+ 	
+-	compass_x = compass_centre_x + (dest.x * 16);
+-	compass_y = compass_centre_y + (dest.y * -16);
++	compass_x = compass_centre_x + (dest.x * 16) / UNIT_ONE;
++	compass_y = compass_centre_y + (dest.y * -16) / UNIT_ONE;
+ 	
+ 	if (dest.z < 0)
+ 	{
+@@ -1251,7 +1261,7 @@ void jump_warp (void)
+ 	for (i = 0; i < MAX_UNIV_OBJECTS; i++)
+ 	{
+ 		if (universe[i].type != 0)
+-			universe[i].location.z -= jump;
++			universe[i].location.z -= jump << POS_SHIFT;
+ 	}
+ 
+ 	warp_stars = 1;
+diff --git a/space.h b/space.h
+index 1fa72b1..5096c15 100644
+--- a/space.h
++++ b/space.h
+@@ -57,7 +57,7 @@ extern int ship_count[NO_OF_SHIPS + 1];  /* many */
+ 
+ void clear_universe (void);
+ int add_new_ship (int ship_type, int x, int y, int z, struct vector *rotmat, int rotx, int rotz);
+-void add_new_station (double sx, double sy, double sz, Matrix rotmat);
++void add_new_station (int sx, int sy, int sz, Matrix rotmat);
+ void remove_ship (int un);
+ void move_univ_object (struct univ_object *obj);
+ void update_universe (void);
+diff --git a/stars.c b/stars.c
+index 48b3e76..8c786da 100644
+--- a/stars.c
++++ b/stars.c
+@@ -24,15 +24,19 @@
+ 
+ int warp_stars;
+ 
++/* A star's place, in the starfield's own units, with 8 fraction bits (as positions in vector.h). */
+ struct star
+ {
+-	double x;
+-	double y;
+-	double z;
++	int32_t x;
++	int32_t y;
++	int32_t z;
+ };
+ 
+ struct star stars[20];
+ 
++#define S(v)	((v) * (1 << POS_SHIFT))	/* a whole number of starfield units */
++#define WHOLE(v)	((v) / (1 << POS_SHIFT))	/* to a whole number, toward zero as New Kind's (int) */
++
+ 
+ void create_new_stars (void)
+ {
+@@ -43,42 +47,60 @@ void create_new_stars (void)
+ 
+ 	for (i = 0; i < nstars; i++)
+ 	{
+-		stars[i].x = (rand255() - 128) | 8;
+-		stars[i].y = (rand255() - 128) | 4;
+-		stars[i].z = rand255() | 0x90;
++		stars[i].x = S((rand255() - 128) | 8);
++		stars[i].y = S((rand255() - 128) | 4);
++		stars[i].z = S(rand255() | 0x90);
+ 	}
+ 
+ 	warp_stars = 0;
+ }
+ 
+ 
++static void plot_star (int sx, int sy, int32_t zz)
++{
++	if ((!warp_stars) &&
++		(sx >= GFX_VIEW_TX) && (sx <= GFX_VIEW_BX) &&
++		(sy >= GFX_VIEW_TY) && (sy <= GFX_VIEW_BY))
++	{
++		gfx_plot_pixel (sx, sy, GFX_COL_WHITE);
++
++		if (zz < S(0xC0))
++			gfx_plot_pixel (sx+1, sy, GFX_COL_WHITE);
++
++		if (zz < S(0x90))
++		{
++			gfx_plot_pixel (sx, sy+1, GFX_COL_WHITE);
++			gfx_plot_pixel (sx+1, sy+1, GFX_COL_WHITE);
++		}
++	}
++}
++
++
+ void front_starfield (void)
+ {
+ 	int i;
+-	double Q;
+-	double delta;
+-	double alpha = 0;
+-	double beta = 0;
+-	double xx,yy,zz;
++	int32_t Q;
++	int32_t delta;
++	int alpha;
++	int beta;
++	int32_t xx,yy,zz;
+ 	int sx;
+ 	int sy;
+ 	int nstars;
+ 	
+ 	nstars = witchspace ? 3 : 12;
+ 
+-	delta = warp_stars ? 50 : flight_speed;	
+-	alpha = (double)flight_roll;
+-	beta = (double)flight_climb;
++	/* New Kind's delta / 2, and alpha / 256 (so alpha stays in 256ths) */
++	delta = (warp_stars ? 50 : flight_speed) << (POS_SHIFT - 1);
++	alpha = flight_roll;
++	beta = flight_climb;
+ 
+-	alpha /= 256.0;
+-	delta /= 2.0;
+-	
+ 	for (i = 0; i < nstars; i++)
+ 	{
+ 		/* Plot the stars in their current locations... */
+ 
+-		sy = stars[i].y;
+-		sx = stars[i].x;
++		sy = WHOLE(stars[i].y);
++		sx = WHOLE(stars[i].x);
+ 		zz = stars[i].z;
+ 
+ 		sx += 128;
+@@ -87,57 +109,39 @@ void front_starfield (void)
+ 		sx *= GFX_SCALE;
+ 		sy *= GFX_SCALE;
+ 
+-		if ((!warp_stars) &&
+-			(sx >= GFX_VIEW_TX) && (sx <= GFX_VIEW_BX) &&
+-			(sy >= GFX_VIEW_TY) && (sy <= GFX_VIEW_BY))
+-		{
+-			gfx_plot_pixel (sx, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0xC0)
+-				gfx_plot_pixel (sx+1, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0x90)
+-			{
+-				gfx_plot_pixel (sx, sy+1, GFX_COL_WHITE);
+-				gfx_plot_pixel (sx+1, sy+1, GFX_COL_WHITE);
+-			}
+-		}
++		plot_star (sx, sy, zz);
+ 
+ 
+ 		/* Move the stars to their new locations...*/
+ 
+-		Q = delta / stars[i].z;
++		Q = (stars[i].z > 0) ? (delta << UNIT_SHIFT) / stars[i].z : UNIT_ONE;
+ 
+ 		stars[i].z -= delta;
+-		yy = stars[i].y + (stars[i].y * Q);
+-		xx = stars[i].x + (stars[i].x * Q);
++		yy = stars[i].y + MUL_U(stars[i].y, Q);
++		xx = stars[i].x + MUL_U(stars[i].x, Q);
+ 		zz = stars[i].z;
+ 
+-		yy = yy + (xx * alpha);
+-		xx = xx - (yy * alpha);
++		yy = yy + MUL_8(xx, alpha);
++		xx = xx - MUL_8(yy, alpha);
+ 
+-/*
+-		tx = yy * beta;
+-		xx = xx + (tx * tx * 2);
+-*/
+-		yy = yy + beta;
++		yy = yy + S(beta);
+ 
+ 		stars[i].y = yy;
+ 		stars[i].x = xx;
+ 
+ 		
+ 		if (warp_stars)
+-			gfx_draw_line (sx, sy, (xx + 128) * GFX_SCALE, (yy + 96) * GFX_SCALE);
++			gfx_draw_line (sx, sy, WHOLE((xx + S(128)) * GFX_SCALE), WHOLE((yy + S(96)) * GFX_SCALE));
+ 		
+-		sx = xx;
+-		sy = yy;
++		sx = WHOLE(xx);
++		sy = WHOLE(yy);
+ 
+ 		if ((sx > 120) || (sx < -120) ||
+-			(sy > 120) || (sy < -120) || (zz < 16))
++			(sy > 120) || (sy < -120) || (zz < S(16)))
+ 		{
+-			stars[i].x = (rand255() - 128) | 8;
+-			stars[i].y = (rand255() - 128) | 4;
+-			stars[i].z = rand255() | 0x90;
++			stars[i].x = S((rand255() - 128) | 8);
++			stars[i].y = S((rand255() - 128) | 4);
++			stars[i].z = S(rand255() | 0x90);
+ 			continue;
+ 		}
+ 
+@@ -147,34 +151,30 @@ void front_starfield (void)
+ }
+ 
+ 
+-
+ void rear_starfield (void)
+ {
+ 	int i;
+-	double Q;
+-	double delta;
+-	double alpha = 0;
+-	double beta = 0;
+-	double xx,yy,zz;
++	int32_t Q;
++	int32_t delta;
++	int alpha;
++	int beta;
++	int32_t xx,yy,zz;
+ 	int sx,sy;
+ 	int ex,ey;
+ 	int nstars;
+ 	
+ 	nstars = witchspace ? 3 : 12;
+ 
+-	delta = warp_stars ? 50 : flight_speed;	
++	delta = (warp_stars ? 50 : flight_speed) << (POS_SHIFT - 1);
+ 	alpha = -flight_roll;
+ 	beta = -flight_climb;
+ 
+-	alpha /= 256.0;
+-	delta /= 2.0;
+-	
+ 	for (i = 0; i < nstars; i++)
+ 	{
+ 		/* Plot the stars in their current locations... */
+ 
+-		sy = stars[i].y;
+-		sx = stars[i].x;
++		sy = WHOLE(stars[i].y);
++		sx = WHOLE(stars[i].x);
+ 		zz = stars[i].z;
+ 
+ 		sx += 128;
+@@ -183,45 +183,27 @@ void rear_starfield (void)
+ 		sx *= GFX_SCALE;
+ 		sy *= GFX_SCALE;
+ 
+-		if ((!warp_stars) &&
+-			(sx >= GFX_VIEW_TX) && (sx <= GFX_VIEW_BX) &&
+-			(sy >= GFX_VIEW_TY) && (sy <= GFX_VIEW_BY))
+-		{
+-			gfx_plot_pixel (sx, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0xC0)
+-				gfx_plot_pixel (sx+1, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0x90)
+-			{
+-				gfx_plot_pixel (sx, sy+1, GFX_COL_WHITE);
+-				gfx_plot_pixel (sx+1, sy+1, GFX_COL_WHITE);
+-			}
+-		}
++		plot_star (sx, sy, zz);
+ 
+ 
+ 		/* Move the stars to their new locations...*/
+ 
+-		Q = delta / stars[i].z;
++		Q = (stars[i].z > 0) ? (delta << UNIT_SHIFT) / stars[i].z : UNIT_ONE;
+ 
+ 		stars[i].z += delta;
+-		yy = stars[i].y - (stars[i].y * Q);
+-		xx = stars[i].x - (stars[i].x * Q);
++		yy = stars[i].y - MUL_U(stars[i].y, Q);
++		xx = stars[i].x - MUL_U(stars[i].x, Q);
+ 		zz = stars[i].z;
+ 
+-		yy = yy + (xx * alpha);
+-		xx = xx - (yy * alpha);
++		yy = yy + MUL_8(xx, alpha);
++		xx = xx - MUL_8(yy, alpha);
+ 
+-/*
+-		tx = yy * beta;
+-		xx = xx + (tx * tx * 2);
+-*/
+-		yy = yy + beta;
++		yy = yy + S(beta);
+ 		
+ 		if (warp_stars)
+ 		{
+-			ey = yy;
+-			ex = xx;
++			ey = WHOLE(yy);
++			ex = WHOLE(xx);
+ 			ex = (ex + 128) * GFX_SCALE;
+ 			ey = (ey + 96) * GFX_SCALE;
+ 
+@@ -229,25 +211,25 @@ void rear_starfield (void)
+ 			   (sy >= GFX_VIEW_TY) && (sy <= GFX_VIEW_BY) &&
+ 			   (ex >= GFX_VIEW_TX) && (ex <= GFX_VIEW_BX) &&
+ 			   (ey >= GFX_VIEW_TY) && (ey <= GFX_VIEW_BY))
+-				gfx_draw_line (sx, sy, (xx + 128) * GFX_SCALE, (yy + 96) * GFX_SCALE);
++				gfx_draw_line (sx, sy, WHOLE((xx + S(128)) * GFX_SCALE), WHOLE((yy + S(96)) * GFX_SCALE));
+ 		}
+ 		
+ 		stars[i].y = yy;
+ 		stars[i].x = xx;
+ 
+-		if ((zz >= 300) || (abs(yy) >= 110))
++		if ((zz >= S(300)) || (abs(yy) >= S(110)))
+ 		{
+-			stars[i].z = (rand255() & 127) + 51;
++			stars[i].z = S((rand255() & 127) + 51);
+ 			
+ 			if (rand255() & 1)
+ 			{
+-				stars[i].x = rand255() - 128;
+-				stars[i].y = (rand255() & 1) ? -115 : 115;
++				stars[i].x = S(rand255() - 128);
++				stars[i].y = S((rand255() & 1) ? -115 : 115);
+ 			}
+ 			else
+ 			{
+-				stars[i].x = (rand255() & 1) ? -126 : 126;
+-				stars[i].y = rand255() - 128; 
++				stars[i].x = S((rand255() & 1) ? -126 : 126);
++				stars[i].y = S(rand255() - 128); 
+ 			}
+ 		}
+ 
+@@ -260,13 +242,14 @@ void rear_starfield (void)
+ void side_starfield (void)
+ {
+ 	int i;
+-	double delta;
+-	double alpha;
+-	double beta;
+-	double xx,yy,zz;
++	int delta;
++	int alpha;
++	int beta;
++	int32_t xx,yy,zz;
++	int32_t t;
+ 	int sx;
+ 	int sy;
+-	double delt8;
++	int32_t delt8;
+ 	int nstars;
+ 	
+ 	nstars = witchspace ? 3 : 12;
+@@ -284,8 +267,8 @@ void side_starfield (void)
+ 	
+ 	for (i = 0; i < nstars; i++)
+ 	{
+-		sy = stars[i].y;
+-		sx = stars[i].x;
++		sy = WHOLE(stars[i].y);
++		sx = WHOLE(stars[i].x);
+ 		zz = stars[i].z;
+ 
+ 		sx += 128;
+@@ -294,55 +277,44 @@ void side_starfield (void)
+ 		sx *= GFX_SCALE;
+ 		sy *= GFX_SCALE;
+ 
+-		if ((!warp_stars) &&
+-			(sx >= GFX_VIEW_TX) && (sx <= GFX_VIEW_BX) &&
+-			(sy >= GFX_VIEW_TY) && (sy <= GFX_VIEW_BY))
+-		{
+-			gfx_plot_pixel (sx, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0xC0)
+-				gfx_plot_pixel (sx+1, sy, GFX_COL_WHITE);
+-
+-			if (zz < 0x90)
+-			{
+-				gfx_plot_pixel (sx, sy+1, GFX_COL_WHITE);
+-				gfx_plot_pixel (sx+1, sy+1, GFX_COL_WHITE);
+-			}
+-		}
++		plot_star (sx, sy, zz);
+ 
+ 		yy = stars[i].y;
+ 		xx = stars[i].x;
+ 		zz = stars[i].z;
+ 		
+-		delt8 = delta / (zz / 32);
++		/* New Kind's delta / (zz / 32) */
++		delt8 = (zz > 0) ? (delta * (32 << (2 * POS_SHIFT))) / zz : 0;
+ 		xx = xx + delt8;
+ 
+-		xx += (yy * (beta / 256));		
+-		yy -= (xx * (beta / 256));
++		xx += MUL_8(yy, beta);
++		yy -= MUL_8(xx, beta);
+ 
+-		xx += ((yy / 256) * (alpha / 256)) * (-xx);
+-		yy += ((yy / 256) * (alpha / 256)) * (yy);
++		/* ((yy / 256) * (alpha / 256)) * -xx, and the same times yy */
++		t = MUL_8(yy, alpha);
++		xx += mulsh (-xx, t, 16);
++		yy += mulsh (yy, t, 16);
+ 
+-		yy += alpha; 
++		yy += S(alpha); 
+ 
+ 		stars[i].y = yy;
+ 		stars[i].x = xx;
+ 
+ 		if (warp_stars)
+-			gfx_draw_line (sx, sy, (xx + 128) * GFX_SCALE, (yy + 96) * GFX_SCALE);
++			gfx_draw_line (sx, sy, WHOLE((xx + S(128)) * GFX_SCALE), WHOLE((yy + S(96)) * GFX_SCALE));
+ 
+ 		
+-		if (abs(stars[i].x) >= 116)
++		if (abs(stars[i].x) >= S(116))
+ 		{
+-			stars[i].y = rand255() - 128;
+-			stars[i].x = (current_screen == SCR_LEFT_VIEW) ? 115 : -115;
+-			stars[i].z = rand255() | 8;
++			stars[i].y = S(rand255() - 128);
++			stars[i].x = S((current_screen == SCR_LEFT_VIEW) ? 115 : -115);
++			stars[i].z = S(rand255() | 8);
+ 		}
+-		else if (abs(stars[i].y) >= 116)
++		else if (abs(stars[i].y) >= S(116))
+ 		{
+-			stars[i].x = rand255() - 128;
+-			stars[i].y = (alpha > 0) ? -110 : 110;
+-			stars[i].z = rand255() | 8;
++			stars[i].x = S(rand255() - 128);
++			stars[i].y = S((alpha > 0) ? -110 : 110);
++			stars[i].z = S(rand255() | 8);
+ 		} 
+ 		
+ 	}
+@@ -365,10 +337,10 @@ void flip_stars (void)
+ 	nstars = witchspace ? 3 : 12;
+ 	for (i = 0; i < nstars; i++)
+ 	{
+-		sy = stars[i].y;
+-		sx = stars[i].x;
+-		stars[i].x = sy;
+-		stars[i].y = sx;
++		sy = WHOLE(stars[i].y);
++		sx = WHOLE(stars[i].x);
++		stars[i].x = S(sy);
++		stars[i].y = S(sx);
+ 	}
+ }
+ 
+diff --git a/swat.c b/swat.c
+index f84205c..4986de3 100644
+--- a/swat.c
++++ b/swat.c
+@@ -114,11 +114,11 @@ int add_new_ship (int ship_type, int x, int y, int z, struct vector *rotmat, int
+ 		if (universe[i].type == 0)
+ 		{
+ 			universe[i].type = ship_type;
+-			universe[i].location.x = x;
+-			universe[i].location.y = y;
+-			universe[i].location.z = z;
++			universe[i].location.x = x << POS_SHIFT;
++			universe[i].location.y = y << POS_SHIFT;
++			universe[i].location.z = z << POS_SHIFT;
+ 			
+-			universe[i].distance = sqrt(x*x + y*y + z*z);
++			universe[i].distance = vector_length (x, y, z);
+ 
+ 			universe[i].rotmat[0] = rotmat[0];
+ 			universe[i].rotmat[1] = rotmat[1];
+@@ -190,9 +190,9 @@ void remove_ship (int un)
+ 	if ((type == SHIP_CORIOLIS) || (type == SHIP_DODEC))
+ 	{
+ 		set_init_matrix (rotmat);
+-		px = universe[un].location.x;
+-		py = universe[un].location.y;
+-		pz = universe[un].location.z;
++		px = universe[un].location.x >> POS_SHIFT;
++		py = universe[un].location.y >> POS_SHIFT;
++		pz = universe[un].location.z >> POS_SHIFT;
+ 		
+ 		py &= 0xFFFF;
+ 		py |= 0x60000;
+@@ -202,7 +202,7 @@ void remove_ship (int un)
+ }
+ 
+ 
+-void add_new_station (double sx, double sy, double sz, Matrix rotmat)
++void add_new_station (int sx, int sy, int sz, Matrix rotmat)
+ {
+ 	int station;
+ 	
+@@ -229,8 +229,8 @@ void launch_enemy (int un, int type, int flags, int bravery)
+ 	int newship;
+ 	struct univ_object *ns;
+ 	
+-	newship = add_new_ship (type, universe[un].location.x, universe[un].location.y,
+-							universe[un].location.z, universe[un].rotmat,
++	newship = add_new_ship (type, universe[un].location.x >> POS_SHIFT, universe[un].location.y >> POS_SHIFT,
++							universe[un].location.z >> POS_SHIFT, universe[un].rotmat,
+ 							universe[un].rotx, universe[un].rotz);
+ 
+ 	if (newship == -1)
+@@ -243,9 +243,9 @@ void launch_enemy (int un, int type, int flags, int bravery)
+ 	if ((universe[un].type == SHIP_CORIOLIS) || (universe[un].type == SHIP_DODEC))
+ 	{
+ 		ns->velocity = 32;
+-		ns->location.x += ns->rotmat[2].x * 2; 		
+-		ns->location.y += ns->rotmat[2].y * 2; 		
+-		ns->location.z += ns->rotmat[2].z * 2;
++		ns->location.x += MUL_U(2 << POS_SHIFT, ns->rotmat[2].x);
++		ns->location.y += MUL_U(2 << POS_SHIFT, ns->rotmat[2].y);
++		ns->location.z += MUL_U(2 << POS_SHIFT, ns->rotmat[2].z);
+ 	}
+ 
+ 	ns->flags |= flags;
+@@ -289,16 +289,22 @@ void launch_loot (int un, int loot)
+ 
+ 
+ 
+-int in_target (int type, double x, double y, double z)
++int in_target (int type, int32_t x, int32_t y, int32_t z)
+ {
+-	double size;
++	uint32_t size;
+ 	
+ 	if (z < 0)
+ 		return 0;
+ 		
+ 	size = ship_list[type]->size;
+ 
+-	return ((x*x + y*y) <= size);	
++	/* in world units; anything past 46340 is far outside every ship's size */
++	x = abs(x) >> POS_SHIFT;
++	y = abs(y) >> POS_SHIFT;
++	if ((x > 46340) || (y > 46340))
++		return 0;
++
++	return (((uint32_t)(x*x) + (uint32_t)(y*y)) <= size);	
+ }
+ 
+ 
+@@ -445,8 +451,8 @@ void fire_missile (void)
+ 		return;
+ 	
+ 	set_init_matrix (rotmat);
+-	rotmat[2].z = 1.0;
+-	rotmat[0].x = -1.0;
++	rotmat[2].z = UNIT_ONE;
++	rotmat[0].x = -UNIT_ONE;
+ 	
+ 	newship = add_new_ship (SHIP_MISSILE, 0, -28, 14, rotmat, 0, 0);
+ 
+@@ -473,18 +479,18 @@ void fire_missile (void)
+ 
+ 
+ 
+-void track_object (struct univ_object *ship, double direction, Vector nvec)
++void track_object (struct univ_object *ship, int32_t direction, Vector nvec)
+ {	
+-	double dir;
++	int32_t dir;
+ 	int rat;
+-	double rat2;
++	int32_t rat2;
+ 	
+ 	rat = 3;
+-	rat2 = 0.111;
++	rat2 = U(0.111);
+ 	
+ 	dir = vector_dot_product (&nvec, &ship->rotmat[1]);
+ 
+-	if (direction < -0.861)
++	if (direction < U(-0.861))
+ 	{
+ 		ship->rotx = (dir < 0) ? 7 : -7;
+ 		ship->rotz = 0;
+@@ -493,7 +499,7 @@ void track_object (struct univ_object *ship, double direction, Vector nvec)
+ 	
+ 	ship->rotx = 0;
+ 	
+-	if ((fabs(dir) * 2) >= rat2)
++	if ((abs(dir) * 2) >= rat2)
+ 	{
+ 		ship->rotx = (dir < 0) ? rat : -rat;
+ 	}
+@@ -504,7 +510,7 @@ void track_object (struct univ_object *ship, double direction, Vector nvec)
+ 
+ 		ship->rotz = 0;
+ 
+-		if ((fabs(dir) * 2) > rat2)
++		if ((abs(dir) * 2) > rat2)
+ 		{
+ 			ship->rotz = (dir < 0) ? rat : -rat;
+ 
+@@ -522,8 +528,8 @@ void missile_tactics (int un)
+ 	struct univ_object *target;
+ 	Vector vec;
+ 	Vector nvec;
+-	double direction;
+-	double cnt2 = 0.223;
++	int32_t direction;
++	int32_t cnt2 = U(0.223);
+ 	
+ 	missile = &universe[un];
+ 	
+@@ -540,7 +546,7 @@ void missile_tactics (int un)
+ 		{
+ 			missile->flags |= FLG_DEAD;
+ 			snd_play_sample (SND_EXPLODE);
+-			damage_ship (250, missile->location.z >= 0.0);
++			damage_ship (250, missile->location.z >= 0);
+ 			return;
+ 		}
+ 
+@@ -556,7 +562,7 @@ void missile_tactics (int un)
+ 		vec.y = missile->location.y - target->location.y;
+ 		vec.z = missile->location.z - target->location.z;
+ 	
+-		if ((fabs(vec.x) < 256) && (fabs(vec.y) < 256) && (fabs(vec.z) < 256))
++		if ((abs(vec.x) < P(256)) && (abs(vec.y) < P(256)) && (abs(vec.z) < P(256)))
+ 		{
+ 			missile->flags |= FLG_DEAD;		
+ 
+@@ -584,7 +590,7 @@ void missile_tactics (int un)
+ 
+ 	track_object (missile, direction, nvec);
+ 
+-	if (direction <= -0.167)
++	if (direction <= U(-0.167))
+ 	{
+ 		missile->acceleration = -2;
+ 		return;
+@@ -628,8 +634,8 @@ void tactics (int un)
+ 	int flags;
+ 	struct univ_object *ship;
+ 	Vector nvec;
+-	double cnt2 = 0.223;
+-	double direction;
++	int32_t cnt2 = U(0.223);
++	int32_t direction;
+ 	int attacking;
+ 	
+ 	ship = &universe[un];
+@@ -779,18 +785,18 @@ void tactics (int un)
+ 	nvec = unit_vector(&universe[un].location);
+ 	direction = vector_dot_product (&nvec, &ship->rotmat[2]); 
+ 	
+-	if 	((ship->distance < 8192) && (direction <= -0.833) &&
++	if 	((ship->distance < 8192) && (direction <= U(-0.833)) &&
+ 		 (ship_list[type]->laser_strength != 0))
+ 	{
+-		if (direction <= -0.917)
++		if (direction <= U(-0.917))
+ 			ship->flags |= FLG_FIRING | FLG_HOSTILE;		
+ 
+-		if (direction <= -0.972)
++		if (direction <= U(-0.972))
+ 		{
+-			damage_ship (ship_list[type]->laser_strength, ship->location.z >= 0.0);
++			damage_ship (ship_list[type]->laser_strength, ship->location.z >= 0);
+ 			ship->acceleration--;
+-			if (((ship->location.z >= 0.0) && (front_shield == 0)) ||
+-				((ship->location.z < 0.0) && (aft_shield == 0)))
++			if (((ship->location.z >= 0) && (front_shield == 0)) ||
++				((ship->location.z < 0) && (aft_shield == 0)))
+ 				snd_play_sample (SND_INCOMMING_FIRE_2);
+ 			else
+ 				snd_play_sample (SND_INCOMMING_FIRE_1);
+@@ -805,7 +811,7 @@ void tactics (int un)
+ 		}
+ 
+ //		if ((fabs(ship->location.z) < 768) && (ship->bravery <= ((rand255() & 127) | 64)))
+-		if (fabs(ship->location.z) < 768)
++		if (abs(ship->location.z) < P(768))
+ 		{
+ 			ship->rotx = rand255() & 0x87;
+ 			if (ship->rotx > 127)
+@@ -824,9 +830,9 @@ void tactics (int un)
+ 
+ 	attacking = 0;
+ 
+-	if ((fabs(ship->location.z) >= 768) ||
+-		(fabs(ship->location.x) >= 512) ||
+-		(fabs(ship->location.y) >= 512))
++	if ((abs(ship->location.z) >= P(768)) ||
++		(abs(ship->location.x) >= P(512)) ||
++		(abs(ship->location.y) >= P(512)))
+ 	{
+ 		if (ship->bravery > (rand255() & 127))
+ 		{
+@@ -856,7 +862,7 @@ void tactics (int un)
+ 		return;
+ 	}
+ 	
+-	if (direction <= -0.167)
++	if (direction <= U(-0.167))
+ 	{
+ 		ship->acceleration = -1;
+ 		return;
+@@ -1026,7 +1032,7 @@ void create_trader (void)
+ 	
+ 	if (newship != -1)
+ 	{
+-		universe[newship].rotmat[2].z = -1.0;
++		universe[newship].rotmat[2].z = -UNIT_ONE;
+ 		universe[newship].rotz = rand255() & 7;
+ 		
+ 		rnd = rand255();
+@@ -1192,7 +1198,7 @@ void random_encounter (void)
+ 
+ 	if (rand255() == 136)
+ 	{
+-		if (((int)(universe[0].location.z) & 0x3e) != 0)
++		if (((universe[0].location.z >> POS_SHIFT) & 0x3e) != 0)
+ 			create_thargoid ();
+ 		else
+ 			create_cougar();			
+diff --git a/swat.h b/swat.h
+index 731af98..448d78a 100644
+--- a/swat.h
++++ b/swat.h
+@@ -26,7 +26,7 @@ extern int in_battle;
+ 
+ void reset_weapons (void);
+ void tactics (int un);
+-int in_target (int type, double x, double y, double z);
++int in_target (int type, int32_t x, int32_t y, int32_t z);
+ void check_target (int un, struct univ_object *flip);
+ void check_missiles (int un);
+ void draw_laser_lines (void);
+diff --git a/threed.c b/threed.c
+index 1ea06a3..3e0ad80 100644
+--- a/threed.c
++++ b/threed.c
+@@ -39,6 +39,27 @@ static unsigned char landscape[LAND_X_MAX+1][LAND_Y_MAX+1];
+ static struct point point_list[100];
+ 
+ 
++/*
++ * New Kind's (r * 256) / z, for a position's r and z (both with 8 fraction bits, so the scale
++ * cancels). Past 2^23, r * 256 would not fit 32 bits, so z is divided first; a point there is far
++ * off the screen in any case. A point at or behind the eye is put just in front of it.
++ */
++
++static int project (int32_t r, int32_t z)
++{
++	if (z <= 0)
++		z = 1;
++
++	if ((r > -(1 << 23)) && (r < (1 << 23)))
++		return (r * 256) / z;
++
++	if (z >= 256)
++		return r / (z >> 8);
++
++	return (r > 0) ? (1 << 24) : -(1 << 24);
++}
++
++
+ /*
+  * The following routine is used to draw a wireframe represtation of a ship.
+  *
+@@ -47,21 +68,56 @@ static struct point point_list[100];
+  *
+  */
+ 
++/* A ship type's face normals as unit vectors: constants, so worked out once per type. */
++static Vector unit_normals[NO_OF_SHIPS + 1][32];
++static char have_unit_normals[NO_OF_SHIPS + 1];
++
++static Vector *ship_unit_normals (int type, struct ship_data *ship)
++{
++	int i;
++
++	if (!have_unit_normals[type])
++	{
++		for (i = 0; i < ship->num_faces && i < 32; i++)
++		{
++			unit_normals[type][i].x = ship->normals[i].x;
++			unit_normals[type][i].y = ship->normals[i].y;
++			unit_normals[type][i].z = ship->normals[i].z;
++			if (ship->normals[i].x || ship->normals[i].y || ship->normals[i].z)
++				unit_normals[type][i] = unit_vector (&unit_normals[type][i]);
++		}
++		have_unit_normals[type] = 1;
++	}
++	return unit_normals[type];
++}
++
++/* A ship's model point (whole numbers) turned by a matrix, in 24.8 units: each product fits in
++   32 bits, so one multiply each where mult_vector takes two. */
++static void rotate_point (Vector *out, struct ship_point *p, Vector *mat)
++{
++	int i;
++	int32_t *o = &out->x;
++
++	for (i = 0; i < 3; i++)
++		o[i] = (p->x * mat[i].x + p->y * mat[i].y + p->z * mat[i].z) >> (UNIT_SHIFT - POS_SHIFT);
++}
++
+ void draw_wireframe_ship (struct univ_object *univ)
+ {
+ 	Matrix trans_mat;
+ 	int i;
+ 	int sx,sy,ex,ey;
+-	double rx,ry,rz;
++	int32_t rx,ry,rz;
+ 	int visible[32];
+ 	Vector vec;
+ 	Vector camera_vec;
+-	double cos_angle;
+-	double tmp;
++	int32_t cos_angle;
++	int32_t tmp;
+ 	struct ship_face_normal *ship_norm;
+ 	int num_faces;
+ 	struct ship_data *ship;
+ 	int lasv;
++	Vector *unorm;
+ 
+ 	ship = ship_list[univ->type];
+ 	
+@@ -73,6 +129,7 @@ void draw_wireframe_ship (struct univ_object *univ)
+ 	camera_vec = unit_vector (&camera_vec);
+ 	
+ 	num_faces = ship->num_faces;
++	unorm = (univ->type > 0 && univ->type <= NO_OF_SHIPS && num_faces <= 32) ? ship_unit_normals (univ->type, ship) : NULL;
+ 	
+ 	for (i = 0; i < num_faces; i++)
+ 	{
+@@ -86,9 +143,9 @@ void draw_wireframe_ship (struct univ_object *univ)
+ 			visible[i] = 1;
+ 		else
+ 		{
+-			vec = unit_vector (&vec);
++			vec = unorm ? unorm[i] : unit_vector (&vec);
+ 			cos_angle = vector_dot_product (&vec, &camera_vec);
+-			visible[i] = (cos_angle < -0.2);
++			visible[i] = (cos_angle < U(-0.2));
+ 		}
+ 	}
+ 
+@@ -106,18 +163,14 @@ void draw_wireframe_ship (struct univ_object *univ)
+ 
+ 	for (i = 0; i < ship->num_points; i++)
+ 	{
+-		vec.x = ship->points[i].x;
+-		vec.y = ship->points[i].y;
+-		vec.z = ship->points[i].z;
+-
+-		mult_vector (&vec, trans_mat);
++		rotate_point (&vec, &ship->points[i], trans_mat);
+ 
+ 		rx = vec.x + univ->location.x;
+ 		ry = vec.y + univ->location.y;
+ 		rz = vec.z + univ->location.z;
+ 
+-		sx = (rx * 256) / rz;
+-		sy = (ry * 256) / rz;
++		sx = project (rx, rz);
++		sy = project (ry, rz);
+ 
+ 		sy = -sy;
+ 
+@@ -170,10 +223,10 @@ void draw_solid_ship (struct univ_object *univ)
+ {
+ 	int i;
+ 	int sx,sy;
+-	double rx,ry,rz;
++	int32_t rx,ry,rz;
+ 	struct vector vec;
+ 	struct vector camera_vec;
+-	double tmp;
++	int32_t tmp;
+ 	struct ship_face *face_data;
+ 	int num_faces;
+ 	int num_points;
+@@ -208,7 +261,7 @@ void draw_solid_ship (struct univ_object *univ)
+ 		vec = unit_vector (&vec);
+ 		cos_angle = vector_dot_product (&vec, &camera_vec);
+ 
+-		visible[i] = (cos_angle < -0.13);
++		visible[i] = (cos_angle < U(-0.13));
+ 	}
+ */
+ 
+@@ -227,11 +280,7 @@ void draw_solid_ship (struct univ_object *univ)
+ 
+ 	for (i = 0; i < ship->num_points; i++)
+ 	{
+-		vec.x = ship->points[i].x;
+-		vec.y = ship->points[i].y;
+-		vec.z = ship->points[i].z;
+-
+-		mult_vector (&vec, trans_mat);
++		rotate_point (&vec, &ship->points[i], trans_mat);
+ 
+ 		rx = vec.x + univ->location.x;
+ 		ry = vec.y + univ->location.y;
+@@ -240,8 +289,8 @@ void draw_solid_ship (struct univ_object *univ)
+ 		if (rz <= 0)
+ 			rz = 1;
+ 		
+-		sx = (rx * 256) / rz;
+-		sy = (ry * 256) / rz;
++		sx = project (rx, rz);
++		sy = project (ry, rz);
+ 
+ 		sy = -sy;
+ 
+@@ -471,7 +520,7 @@ void midpoint_square (int tx, int ty, int w)
+ void generate_fractal_landscape (int rnd_seed)
+ {
+ 	int x,y,d,h;
+-	double dist;
++	int dist;
+ 	int dark;
+ 	int old_seed;
+ 	
+@@ -589,8 +638,8 @@ void render_planet (int xo, int yo, int radius, struct vector *vec)
+ 	xo += GFX_X_OFFSET;
+ 	yo += GFX_Y_OFFSET;
+ 	
+-	vx = vec[1].x * 65536;
+-	vy = vec[1].y * 65536;	
++	vx = vec[1].x * (65536 / UNIT_ONE);
++	vy = vec[1].y * (65536 / UNIT_ONE);	
+ 	
+ 	s = radius;
+ 	x = radius;
+@@ -640,8 +689,8 @@ void draw_planet (struct univ_object *planet)
+ 	int x,y;
+ 	int radius;
+ 	
+-	x = (planet->location.x * 256) / planet->location.z;
+-	y = (planet->location.y * 256) / planet->location.z;
++	x = project (planet->location.x, planet->location.z);
++	y = project (planet->location.y, planet->location.z);
+ 
+ 	y = -y;
+ 	
+@@ -779,8 +828,8 @@ void draw_sun (struct univ_object *planet)
+ 	int x,y;
+ 	int radius;
+ 	
+-	x = (planet->location.x * 256) / planet->location.z;
+-	y = (planet->location.y * 256) / planet->location.z;
++	x = project (planet->location.x, planet->location.z);
++	y = project (planet->location.y, planet->location.z);
+ 
+ 	y = -y;
+ 	
+@@ -816,12 +865,12 @@ void draw_explosion (struct univ_object *univ)
+ 	int sizex,sizey,psx,psy;
+ 	Matrix trans_mat;
+ 	int sx,sy;
+-	double rx,ry,rz;
++	int32_t rx,ry,rz;
+ 	int visible[32];
+ 	struct vector vec;
+ 	struct vector camera_vec;
+-	double cos_angle;
+-	double tmp;
++	int32_t cos_angle;
++	int32_t tmp;
+ 	struct ship_face_normal *ship_norm;
+ 	struct ship_point *sp;
+ 	struct ship_data *ship;
+@@ -860,7 +909,7 @@ void draw_explosion (struct univ_object *univ)
+ 		vec = unit_vector (&vec);
+ 		cos_angle = vector_dot_product (&vec, &camera_vec);
+ 
+-		visible[i] = (cos_angle < -0.13);
++		visible[i] = (cos_angle < U(-0.13));
+ 	}
+ 
+ 	tmp = trans_mat[0].y;
+@@ -883,9 +932,9 @@ void draw_explosion (struct univ_object *univ)
+ 		if (visible[sp[i].face1] || visible[sp[i].face2] ||
+ 			visible[sp[i].face3] || visible[sp[i].face4])
+ 		{
+-			vec.x = sp[i].x;
+-			vec.y = sp[i].y;
+-			vec.z = sp[i].z;
++			vec.x = sp[i].x << POS_SHIFT;
++			vec.y = sp[i].y << POS_SHIFT;
++			vec.z = sp[i].z << POS_SHIFT;
+ 
+ 			mult_vector (&vec, trans_mat);
+ 
+@@ -893,8 +942,8 @@ void draw_explosion (struct univ_object *univ)
+ 			ry = vec.y + univ->location.y;
+ 			rz = vec.z + univ->location.z;
+ 
+-			sx = (rx * 256) / rz;
+-			sy = (ry * 256) / rz;
++			sx = project (rx, rz);
++			sy = project (ry, rz);
+ 
+ 			sy = -sy;
+ 
+@@ -911,7 +960,7 @@ void draw_explosion (struct univ_object *univ)
+ 	}
+ 
+ 	
+-	z = (int)univ->location.z;
++	z = univ->location.z >> POS_SHIFT;
+ 	
+ 	if (z >= 0x2000)
+ 		q = 254;
+@@ -1001,8 +1050,8 @@ void draw_ship (struct univ_object *ship)
+ 		return;
+ 	}
+ 	
+-	if ((fabs(ship->location.x) > ship->location.z) ||	/* Check for field of vision. */
+-		(fabs(ship->location.y) > ship->location.z))
++	if ((abs(ship->location.x) > ship->location.z) ||	/* Check for field of vision. */
++		(abs(ship->location.y) > ship->location.z))
+ 		return;
+ 		
+ 	if (wireframe)
+diff --git a/vector.c b/vector.c
+index 95f824b..e8a4dd1 100644
+--- a/vector.c
++++ b/vector.c
+@@ -15,12 +15,11 @@
+ /*
+  * The original Elite code did all the vector calculations using 8-bit integers.
+  *
+- * Writing all the routines in C to use 8 bit ints would have been fairly pointless.
+- * I have, therefore, written a new set of routines which use floating point math.
++ * New Kind used floating point here. This version uses the fixed point described in vector.h:
++ * positions with 8 fraction bits, directions with 14.
+  */
+ 
+ #include <stdlib.h>
+-#include <math.h>
+ 
+ #include "config.h"
+ #include "vector.h"
+@@ -29,64 +28,106 @@
+ 
+ static Matrix start_matrix =
+ {
+-	{1.0, 0.0, 0.0},
+-	{0.0, 1.0, 0.0},
+-	{0.0, 0.0,-1.0}
++	{UNIT_ONE, 0, 0},
++	{0, UNIT_ONE, 0},
++	{0, 0, -UNIT_ONE}
+ };
+ 
+ 
+-
+ /*
+- * Multiply first matrix by second matrix.
+- * Put result into first matrix.
++ * The integer square root of n, rounded down.
+  */
+ 
+-
+-void mult_matrix (struct vector *first, struct vector *second)
++uint32_t isqrt32 (uint32_t n)
+ {
+-	int i;
+-	Matrix rv;
++	uint32_t root = 0;
++	uint32_t bit = 1u << 30;
+ 
+-	for (i = 0; i < 3; i++)
++	while (bit > n)
++		bit >>= 2;
++
++	while (bit)
+ 	{
++		if (n >= root + bit)
++		{
++			n -= root + bit;
++			root = (root >> 1) + bit;
++		}
++		else
++			root >>= 1;
++		bit >>= 2;
++	}
+ 
+-		rv[i].x =	(first[0].x * second[i].x) +
+-				 	(first[1].x * second[i].y) +
+-					(first[2].x * second[i].z);
++	return root;
++}
+ 
+-		rv[i].y =	(first[0].y * second[i].x) +
+-					(first[1].y * second[i].y) +
+-					(first[2].y * second[i].z);
+ 
+-		rv[i].z =	(first[0].z * second[i].x) +
+-					(first[1].z * second[i].y) +
+-					(first[2].z * second[i].z);
+-	}
++/*
++ * Bring x, y, z to between 2^14 and 2^15 in their largest part, by a shift returned in *shift
++ * (positive: they were shifted right). The sum of their squares then fits 32 bits unsigned.
++ */
+ 
+-	for (i = 0; i < 3; i++)
+-		first[i] = rv[i];
+-}
++static int normalise (int32_t *x, int32_t *y, int32_t *z)
++{
++	uint32_t m;
++	int s = 0;
+ 
++	m = (uint32_t)abs(*x) | (uint32_t)abs(*y) | (uint32_t)abs(*z);
++	if (m == 0)
++		return 0;
+ 
++	if (m >= 32768)
++		while ((m >> s) >= 32768)
++			s++;
++	else
++		while ((m << -s) < 16384)
++			s--;
+ 
++	if (s > 0)
++	{
++		*x >>= s;
++		*y >>= s;
++		*z >>= s;
++	}
++	else
++	{
++		*x *= 1 << -s;
++		*y *= 1 << -s;
++		*z *= 1 << -s;
++	}
++	return s;
++}
+ 
+-void mult_vector (struct vector *vec, struct vector *mat)
++
++/*
++ * The length of a vector, in the same units as its parts.
++ */
++
++int32_t vector_length (int32_t x, int32_t y, int32_t z)
+ {
+-	double x;
+-	double y;
+-	double z;
++	uint32_t len;
++	int s;
++
++	s = normalise (&x, &y, &z);
++	len = isqrt32 ((uint32_t)(x * x) + (uint32_t)(y * y) + (uint32_t)(z * z));
++
++	return s >= 0 ? (int32_t)(len << s) : (int32_t)(len >> -s);
++}
+ 
+-	x = (vec->x * mat[0].x) +
+-		(vec->y * mat[0].y) +
+-		(vec->z * mat[0].z);
+ 
+-	y = (vec->x * mat[1].x) +
+-		(vec->y * mat[1].y) +
+-		(vec->z * mat[1].z);
++/*
++ * A position (or a direction) times a matrix of directions.
++ */
++
++void mult_vector (struct vector *vec, struct vector *mat)
++{
++	int32_t x;
++	int32_t y;
++	int32_t z;
+ 
+-	z = (vec->x * mat[2].x) +
+-		(vec->y * mat[2].y) +
+-		(vec->z * mat[2].z);
++	x = MUL_U(vec->x, mat[0].x) + MUL_U(vec->y, mat[0].y) + MUL_U(vec->z, mat[0].z);
++	y = MUL_U(vec->x, mat[1].x) + MUL_U(vec->y, mat[1].y) + MUL_U(vec->z, mat[1].z);
++	z = MUL_U(vec->x, mat[2].x) + MUL_U(vec->y, mat[2].y) + MUL_U(vec->z, mat[2].z);
+ 
+ 	vec->x = x;
+ 	vec->y = y;
+@@ -99,33 +140,39 @@ void mult_vector (struct vector *vec, struct vector *mat)
+  * Returns the cosine of the angle between the two vectors.
+  */
+ 
+-
+-double vector_dot_product (struct vector *first, struct vector *second)
++int32_t vector_dot_product (struct vector *first, struct vector *second)
+ {
+-	return (first->x * second->x) + (first->y * second->y) + (first->z * second->z);	
++	return MUL_U(first->x, second->x) + MUL_U(first->y, second->y) + MUL_U(first->z, second->z);
+ }
+ 
+ 
+ 
+ /*
+- * Convert a vector into a vector of unit (1) length.
++ * Convert a vector, in any units, into a direction: a vector of unit (1) length.
+  */
+ 
+ struct vector unit_vector (struct vector *vec)
+ {
+-	double lx,ly,lz;
+-	double uni;
++	int32_t lx,ly,lz;
++	uint32_t uni;
+ 	struct vector res;
+ 
+ 	lx = vec->x;
+ 	ly = vec->y;
+ 	lz = vec->z;
+ 
+-	uni = sqrt (lx * lx + ly * ly + lz * lz);
++	normalise (&lx, &ly, &lz);
++	uni = isqrt32 ((uint32_t)(lx * lx) + (uint32_t)(ly * ly) + (uint32_t)(lz * lz));
+ 
+-	res.x = lx / uni;
+-	res.y = ly / uni;
+-	res.z = lz / uni;
++	if (uni == 0)
++	{
++		res.x = res.y = res.z = 0;
++		return res;
++	}
++
++	res.x = (lx * UNIT_ONE) / (int32_t)uni;
++	res.y = (ly * UNIT_ONE) / (int32_t)uni;
++	res.z = (lz * UNIT_ONE) / (int32_t)uni;
+ 	
+ 	return res;
+ }
+@@ -148,20 +195,23 @@ void tidy_matrix (struct vector *mat)
+ {
+ 	mat[2] = unit_vector (&mat[2]);
+ 
+-	if ((mat[2].x > -1) && (mat[2].x < 1))
++	if ((mat[2].x > -UNIT_ONE) && (mat[2].x < UNIT_ONE))
+ 	{
+-		if ((mat[2].y > -1) && (mat[2].y < 1))
++		if ((mat[2].y > -UNIT_ONE) && (mat[2].y < UNIT_ONE))
+ 		{
+-			mat[1].z = -(mat[2].x * mat[1].x + mat[2].y * mat[1].y) / mat[2].z;
++			if (mat[2].z != 0)
++				mat[1].z = -((MUL_U(mat[2].x, mat[1].x) + MUL_U(mat[2].y, mat[1].y)) * UNIT_ONE) / mat[2].z;
+ 		}
+ 		else
+ 		{
+-			mat[1].y = -(mat[2].x * mat[1].x + mat[2].z * mat[1].z) / mat[2].y;
++			if (mat[2].y != 0)
++				mat[1].y = -((MUL_U(mat[2].x, mat[1].x) + MUL_U(mat[2].z, mat[1].z)) * UNIT_ONE) / mat[2].y;
+ 		}
+ 	}
+ 	else
+ 	{
+-		mat[1].x = -(mat[2].y * mat[1].y + mat[2].z * mat[1].z) / mat[2].x;
++		if (mat[2].x != 0)
++			mat[1].x = -((MUL_U(mat[2].y, mat[1].y) + MUL_U(mat[2].z, mat[1].z)) * UNIT_ONE) / mat[2].x;
+ 	}
+ 	
+ 	mat[1] = unit_vector (&mat[1]);
+@@ -169,8 +219,7 @@ void tidy_matrix (struct vector *mat)
+ 
+ 	/* xyzzy... nothing happens. :-)*/
+ 	
+-	mat[0].x = mat[1].y * mat[2].z - mat[1].z * mat[2].y;
+-	mat[0].y = mat[1].z * mat[2].x - mat[1].x * mat[2].z;
+-	mat[0].z = mat[1].x * mat[2].y - mat[1].y * mat[2].x;
++	mat[0].x = MUL_U(mat[1].y, mat[2].z) - MUL_U(mat[1].z, mat[2].y);
++	mat[0].y = MUL_U(mat[1].z, mat[2].x) - MUL_U(mat[1].x, mat[2].z);
++	mat[0].z = MUL_U(mat[1].x, mat[2].y) - MUL_U(mat[1].y, mat[2].x);
+ }
+-
+diff --git a/vector.h b/vector.h
+index e1b5a69..ff6cf0b 100644
+--- a/vector.h
++++ b/vector.h
+@@ -15,22 +15,58 @@
+ #ifndef VECTOR_H
+ #define VECTOR_H
+ 
++#include <stdint.h>
++
++/*
++ * Fixed point, in place of double.
++ *
++ * Positions (an object's location, a point of a ship placed in the world, a star): world units
++ * with 8 fraction bits, so 256 is one unit and the range is +-2^23.
++ * Directions (unit vectors, rotation matrices, the cosines from vector_dot_product): 14 fraction
++ * bits, so 16384 is 1.0.
++ *
++ * P() and U() turn a constant into either form. They are for constants only, so the compiler
++ * folds them and no floating point is left in the program.
++ */
++
++#define POS_SHIFT	8
++#define UNIT_SHIFT	14
++#define UNIT_ONE	(1 << UNIT_SHIFT)
++#define P(x)		((int32_t)((x) * 256.0 + ((x) < 0 ? -0.5 : 0.5)))
++#define U(x)		((int32_t)((x) * 16384.0 + ((x) < 0 ? -0.5 : 0.5)))
++
+ struct vector
+ {
+-	double x;
+-	double y;
+-	double z;
++	int32_t x;
++	int32_t y;
++	int32_t z;
+ };
+ 
+ typedef struct vector Matrix[3];
+ typedef struct vector Vector;
+ 
+-void mult_matrix (struct vector *first, struct vector *second);
++/*
++ * a * b / 2^s, rounded down, with 32-bit multiplies only: a is split at bit s, so neither
++ * product overflows while |(a >> s) * b| and |b| << s stay below 2^31.
++ */
++static inline int32_t mulsh (int32_t a, int32_t b, int s)
++{
++	return (a >> s) * b + (int32_t)(((a & ((1 << s) - 1)) * b) >> s);
++}
++
++/* A position times a direction (or a direction times a direction). */
++#define MUL_U(a, u)	mulsh ((a), (u), UNIT_SHIFT)
++
++/* a * k / 256, for roll and climb, which New Kind divides by 256. */
++#define MUL_8(a, k)	mulsh ((a), (k), 8)
++
++uint32_t isqrt32 (uint32_t n);
++int32_t vector_length (int32_t x, int32_t y, int32_t z);
++
+ void mult_vector (struct vector *vec, struct vector *mat);
+-double vector_dot_product (struct vector *first, struct vector *second);
++int32_t vector_dot_product (struct vector *first, struct vector *second);
+ struct vector unit_vector (struct vector *vec);
+ void set_init_matrix (struct vector *mat);
+ void tidy_matrix (struct vector *mat);
+ 
+ #endif
+-

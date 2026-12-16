@@ -1,0 +1,13 @@
+diff --git a/swat.c b/swat.c
+index e687021..f84205c 100644
+--- a/swat.c
++++ b/swat.c
+@@ -132,7 +132,7 @@ int add_new_ship (int ship_type, int x, int y, int z, struct vector *rotmat, int
+ 			universe[i].bravery = 0;
+ 			universe[i].target = 0;
+ 			
+-			universe[i].flags = initial_flags[ship_type];
++			universe[i].flags = (ship_type > 0) ? initial_flags[ship_type] : 0;
+ 
+ 			if ((ship_type != SHIP_PLANET) && (ship_type != SHIP_SUN))
+ 			{
