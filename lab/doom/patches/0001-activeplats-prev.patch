@@ -1,0 +1,13 @@
+diff --git a/p_plats.c b/p_plats.c
+index 4c2532f..e57d74f 100644
+--- a/p_plats.c
++++ b/p_plats.c
+@@ -266,7 +266,7 @@ static void P_AddActivePlat(plat_t __far* plat)
+     if ((list->next = old_head))
+         list->next->prev = &list->next;
+ 
+-    list->prev = old_head;
++    list->prev = &activeplats;
+ }
+ 
+ //

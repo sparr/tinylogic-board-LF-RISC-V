@@ -1,0 +1,5 @@
+/* Placement new; the allocating forms are in ../cxxrt.cpp */
+#pragma once
+#include <stddef.h>
+inline void *operator new(size_t, void *p) noexcept { return p; }
+inline void *operator new[](size_t, void *p) noexcept { return p; }

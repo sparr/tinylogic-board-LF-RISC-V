@@ -1,0 +1,10 @@
+scale=1
+fullscreen=0
+filter=point
+video=EGA
+gemLayout=Standard
+screenShakes=1
+musicVol=0
+soundVol=0
+volumeFades=0
+validateXml=0

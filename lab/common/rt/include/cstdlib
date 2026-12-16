@@ -1,0 +1,7 @@
+/* C++ name for <stdlib.h> (no std:: names beyond size_t) */
+#pragma once
+#include <stddef.h>
+#include <stdlib.h>
+#ifdef __cplusplus
+namespace std { using ::size_t; }
+#endif

@@ -1,0 +1,7 @@
+/* C++ name for <inttypes.h> (no std:: names beyond size_t) */
+#pragma once
+#include <stddef.h>
+#include <inttypes.h>
+#ifdef __cplusplus
+namespace std { using ::size_t; }
+#endif

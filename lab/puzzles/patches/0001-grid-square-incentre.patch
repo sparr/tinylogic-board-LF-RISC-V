@@ -1,0 +1,33 @@
+diff --git a/grid.c b/grid.c
+index 81f846a..157c333 100644
+--- a/grid.c
++++ b/grid.c
+@@ -947,6 +947,28 @@ void grid_find_incentre(grid_face *f)
+     if (f->has_incentre)
+         return;
+ 
++#ifdef TINYLOGIC
++    /*
++     * A square with sides along the axes: its centre, which the
++     * search below also finds, at far greater cost in software
++     * floating point.
++     */
++    if (f->order == 4) {
++        int x0 = f->dots[0]->x, y0 = f->dots[0]->y;
++        int x2 = f->dots[2]->x, y2 = f->dots[2]->y;
++        int x1 = f->dots[1]->x, y1 = f->dots[1]->y;
++        int x3 = f->dots[3]->x, y3 = f->dots[3]->y;
++        if (abs(x2 - x0) == abs(y2 - y0) &&
++            ((x1 == x0 && y1 == y2 && x3 == x2 && y3 == y0) ||
++             (y1 == y0 && x1 == x2 && y3 == y2 && x3 == x0))) {
++            f->has_incentre = true;
++            f->ix = (x0 + x2) / 2.0 + 0.5;
++            f->iy = (y0 + y2) / 2.0 + 0.5;
++            return;
++        }
++    }
++#endif
++
+     /*
+      * Find the point in the polygon with the maximum distance to any
+      * edge or corner.

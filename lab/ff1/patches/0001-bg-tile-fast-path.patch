@@ -1,0 +1,45 @@
+diff --git a/src/ppu.c b/src/ppu.c
+index 1f2eadf..1683259 100644
+--- a/src/ppu.c
++++ b/src/ppu.c
+@@ -100,10 +100,40 @@ static inline int chr_pixel(const uint8_t* t, int row, int col) {
+     return ((t[row] >> bit) & 1) | (((t[row + 8] >> bit) & 1) << 1);
+ }
+ 
++#if defined TINYLOGIC
++/* A tile row's bit plane as 8 bytes of 0 or 1, the leftmost dot first: s_spread[b][0] holds
++   dots 0 to 3, [1] dots 4 to 7, little-endian. */
++static uint32_t s_spread[256][2];
++static void spread_init(void) {
++    for (int b = 0; b < 256; b++)
++        for (int col = 0; col < 8; col++)
++            if (b >> (7 - col) & 1) s_spread[b][col >> 2] |= 1u << 8 * (col & 3);
++}
++#endif
++
+ void Ppu_DrawBgTile(ChrBank bank, int tile, int x, int y, int palette) {
+     const uint8_t* t = Ppu_ChrTile(bank, tile);
+     if (!t) return;
+     int base = (palette & 3) * 4;
++#if defined TINYLOGIC
++    /* the whole tile in the clip rectangle: a row at a time, 4 dots a word */
++    if (x >= g_ppu.clip_x0 && x + 8 <= g_ppu.clip_x1 && y >= g_ppu.clip_y0 && y + 8 <= g_ppu.clip_y1) {
++        static int ready;
++        if (!ready) { spread_init(); ready = 1; }
++        uint32_t add = (uint32_t)base * 0x01010101u;
++        for (int row = 0; row < 8; row++) {
++            const uint32_t *lo = s_spread[t[row]], *hi = s_spread[t[row + 8]];
++            uint32_t a = lo[0] | hi[0] << 1, b = lo[1] | hi[1] << 1;
++            /* color 0 stays 0 (universal); others gain the palette's base */
++            a += ((a | a >> 1) & 0x01010101u) * 255u & add;
++            b += ((b | b >> 1) & 0x01010101u) * 255u & add;
++            uint8_t* d = &g_ppu.pixels[y + row][x];
++            if ((x & 3) == 0) { ((uint32_t*)d)[0] = a; ((uint32_t*)d)[1] = b; }
++            else for (int i = 0; i < 4; i++) { d[i] = (uint8_t)(a >> 8 * i); d[i + 4] = (uint8_t)(b >> 8 * i); }
++        }
++        return;
++    }
++#endif
+     for (int row = 0; row < 8; row++) {
+         for (int col = 0; col < 8; col++) {
+             int px = x + col, py = y + row;

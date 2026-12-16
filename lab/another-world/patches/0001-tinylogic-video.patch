@@ -1,0 +1,44 @@
+diff --git a/graphics_soft.cpp b/graphics_soft.cpp
+index 907cc0c..0e9ba2e 100644
+--- a/graphics_soft.cpp
++++ b/graphics_soft.cpp
+@@ -9,6 +9,11 @@
+ #include "util.h"
+ #include "screenshot.h"
+ #include "systemstub.h"
++#if defined TINYLOGIC
++// The guide's CPU (lab/another-world/PLAN.md): each frame's page is copied to the 320x200 pixel
++// screen, and its 16 colors to the screen's palette.
++#include "tl.h"
++#endif
+ 
+ 
+ struct GraphicsSoft: Graphics {
+@@ -82,10 +87,12 @@ void GraphicsSoft::setSize(int w, int h) {
+ 	_h = h;
+ 	_byteDepth = _use555 ? 2 : 1;
+ 	assert(_byteDepth == 1 || _byteDepth == 2);
++#if !defined TINYLOGIC
+ 	_colorBuffer = (uint16_t *)realloc(_colorBuffer, _w * _h * sizeof(uint16_t));
+ 	if (!_colorBuffer) {
+ 		error("Unable to allocate color buffer w %d h %d", _w, _h);
+ 	}
++#endif
+ 	for (int i = 0; i < 4; ++i) {
+ 		_pagePtrs[i] = (uint8_t *)realloc(_pagePtrs[i], getPageSize());
+ 		if (!_pagePtrs[i]) {
+@@ -442,6 +449,14 @@ void GraphicsSoft::drawBuffer(int num, SystemStub *stub) {
+ 	int w, h;
+ 	float ar[4];
+ 	stub->prepareScreen(w, h, ar);
++#if defined TINYLOGIC
++	for (int i = 0; i < 16; ++i) {
++		tl_set_colour(i, _pal[i].r << 16 | _pal[i].g << 8 | _pal[i].b);
++	}
++	tl_show8(getPagePtr(num), _w, _h, _w, 0, 0);
++	stub->updateScreen();
++	return;
++#endif
+ 	if (_byteDepth == 1) {
+ 		const uint8_t *src = getPagePtr(num);
+ 		for (int i = 0; i < _w * _h; ++i) {

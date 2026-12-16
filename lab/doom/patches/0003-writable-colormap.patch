@@ -1,0 +1,36 @@
+diff --git a/r_draw.c b/r_draw.c
+index b020cd3..d03055a 100644
+--- a/r_draw.c
++++ b/r_draw.c
+@@ -478,7 +478,13 @@ static fixed_t  rw_midtexturemid;
+ static fixed_t  rw_toptexturemid;
+ static fixed_t  rw_bottomtexturemid;
+ 
++#if defined TINYLOGIC
++// written at start (the COLORMAP lump): not const, so it is not placed with the
++// constants in the board's write-protected memory
++uint8_t fullcolormap[256 * 34];
++#else
+ const uint8_t fullcolormap[256 * 34];
++#endif
+ const uint8_t* fixedcolormap;
+ 
+ static int16_t extralight;                           // bumped light from gun blasts
+diff --git a/r_main.h b/r_main.h
+index e2c551b..3e09ef4 100644
+--- a/r_main.h
++++ b/r_main.h
+@@ -65,7 +65,13 @@ extern fixed_t  viewcos, viewsin;
+ 
+ extern angle_t viewangle;
+ 
++#if defined TINYLOGIC
++// written at start (the COLORMAP lump): not const, so it is not placed with the
++// constants in the board's write-protected memory
++extern uint8_t fullcolormap[256 * 34];
++#else
+ extern const uint8_t fullcolormap[256 * 34];
++#endif
+ extern const uint8_t* fixedcolormap;
+ 
+ extern int16_t   __far* textureheight; //needed for texture pegging (and TFE fix - killough)

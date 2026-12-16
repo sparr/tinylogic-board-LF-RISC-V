@@ -3,5 +3,20 @@
 __pycache__/
 # Generated synthesis output
 /synth/out/
+# Sources fetched by lab/elite/fetch.sh, and build output
+/lab/elite/newkind/
+/lab/elite/compiler-rt/
+/lab/elite/build/
 # Generated MUL8 tables and test program (lab/mul/gen.py)
 /lab/mul/out/
+# Sources fetched by lab/doom/fetch.sh, and build output
+/lab/doom/doom8088/
+/lab/doom/wad/
+/lab/doom/build/
+# Shared runtime build output (lab/common)
+/lab/common/build/
+/lab/common/test/build/
+# Per-port fetched sources, game data, and build output
+/lab/*/src/
+/lab/*/data/
+/lab/*/build/

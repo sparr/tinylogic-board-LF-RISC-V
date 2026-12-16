@@ -1,0 +1,146 @@
+diff --git a/d_main.c b/d_main.c
+index e1c9499..5c8a86e 100644
+--- a/d_main.c
++++ b/d_main.c
+@@ -85,7 +85,11 @@ static int32_t maketic;
+ 
+ static int16_t  pagetic;
+ 
++#if defined TINYLOGIC && defined TL_FRAME_TICS
++static boolean singletics = true; // time as frames drawn: one tic each frame
++#else
+ static boolean singletics; // debug flag to cancel adaptiveness
++#endif
+ static boolean advancedemo;
+ boolean _g_fps_show;
+ 
+diff --git a/i_vvga13.c b/i_vvga13.c
+index 24ffaed..02892dd 100644
+--- a/i_vvga13.c
++++ b/i_vvga13.c
+@@ -30,6 +30,12 @@
+ #include <dos.h>
+ #include <stdint.h>
+ 
++#if defined TINYLOGIC
++// The guide's CPU (lab/doom/PLAN.md): the game draws into a buffer in memory, which is copied
++// to the middle of the 320x200 pixel screen; the game's palette is the screen's.
++#include "tl.h"
++#endif
++
+ #include "compiler.h"
+ 
+ #include "i_system.h"
+@@ -103,28 +109,45 @@ static void I_UploadNewPalette(int8_t pal)
+ 	if (palette_lump != NULL)
+ 	{
+ 		const byte __far* palette = &palette_lump[pal * 256 * 3];
++#if defined TINYLOGIC
++		for (int_fast16_t i = 0; i < 256; i++, palette += 3)
++			tl_set_colour(i, (uint32_t)palette[0] << 16 | palette[1] << 8 | palette[2]);
++#else
+ 		outp(PEL_WRITE_ADR, 0);
+ 		for (int_fast16_t i = 0; i < 256 * 3; i++)
+ 			outp(PEL_DATA, (*palette++) >> 2);
++#endif
+ 
+ 		Z_ChangeTagToCache(palette_lump);
+ 	}
+ 	else
+ 	{
++#if defined TINYLOGIC
++		tl_set_colour(0, (uint32_t)colors[pal][0] << 18 | colors[pal][1] << 10 | colors[pal][2] << 2);
++#else
+ 		outp(PEL_WRITE_ADR, 0);
+ 		outp(PEL_DATA, colors[pal][0]);
+ 		outp(PEL_DATA, colors[pal][1]);
+ 		outp(PEL_DATA, colors[pal][2]);
++#endif
+ 	}
+ }
+ 
+ 
+ void I_InitGraphicsHardwareSpecificCode(void)
+ {
++#if !defined TINYLOGIC
+ 	I_SetScreenMode(0x13);
++#endif
+ 	I_ReloadPalette();
+ 	I_UploadNewPalette(0);
+ 
++#if defined TINYLOGIC
++	static uint8_t buffer[SCREENWIDTH * SCREENHEIGHT] __attribute__((aligned(4)));
++	_s_screen = buffer;
++	_fmemset(TL_SCREEN, 0, TL_SCREEN_W * TL_SCREEN_H);
++	return;
++#endif
+ 	__djgpp_nearptr_enable();
+ 	vgascreen = D_MK_FP(0xa000, ((SCREENWIDTH_VGA - SCREENWIDTH) / 2) + (((SCREENHEIGHT_VGA - SCREENHEIGHT) / 2) * SCREENWIDTH_VGA) + __djgpp_conventional_base);
+ 
+@@ -138,6 +161,14 @@ static boolean drawStatusBar = true;
+ 
+ static void I_DrawBuffer(void)
+ {
++#if defined TINYLOGIC
++	{
++		int x = (TL_SCREEN_W - SCREENWIDTH) / 2, y = (TL_SCREEN_H - SCREENHEIGHT) / 2;
++		tl_show8(_s_screen, SCREENWIDTH, drawStatusBar ? SCREENHEIGHT : SCREENHEIGHT - ST_HEIGHT, SCREENWIDTH, x, y);
++		drawStatusBar = true;
++		return;
++	}
++#endif
+ 	uint8_t __far* src = _s_screen;
+ 	uint8_t __far* dst = vgascreen;
+ 
+@@ -163,7 +194,9 @@ static void I_DrawBuffer(void)
+ 
+ void I_ShutdownGraphics(void)
+ {
++#if !defined TINYLOGIC
+ 	I_SetScreenMode(3);
++#endif
+ }
+ 
+ 
+@@ -187,6 +220,9 @@ void I_SetPalette(int8_t pal)
+ 
+ void I_FinishUpdate(void)
+ {
++#if defined TINYLOGIC
++	tl_frames++;
++#endif
+ 	if (newpal != NO_PALETTE_CHANGE)
+ 	{
+ 		I_UploadNewPalette(newpal);
+@@ -388,7 +424,21 @@ void R_DrawColumnFlat(uint8_t col, const draw_column_vars_t *dcvars)
+ 
+ 	dest = _s_screen + (dcvars->yl * SCREENWIDTH) + (dcvars->x * 4 * 60 / VIEWWINDOWWIDTH);
+ 
++#if defined TINYLOGIC && VIEWWINDOWWIDTH != 60
++	// R_DrawColumnFlat2 writes 4 dots a row, the width of a column only at 60
++	uint8_t __far* d = dest;
++	do
++	{
++#if VIEWWINDOWWIDTH == 120
++		*(uint16_t __far*)d = col | (col << 8);
++#else
++		*d = col;
++#endif
++		d += SCREENWIDTH;
++	} while (--count);
++#else
+ 	R_DrawColumnFlat2(col, col, count);
++#endif
+ }
+ 
+ 
+@@ -873,6 +923,9 @@ static void wipe_initMelt()
+ 
+ void D_Wipe(void)
+ {
++#if defined TINYLOGIC
++	return;	// no second buffer to melt from: the new picture just appears
++#endif
+ 	wipe_initMelt();
+ 
+ 	boolean done;

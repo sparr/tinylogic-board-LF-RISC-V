@@ -1,0 +1,1 @@
+{"id": "lf-iomap", "name": "lf iomap", "author": "", "version": "0.1", "description": "Loads iotest.s into the big memory, runs it, and reads back what each I/O address gave.", "enabled": true}
