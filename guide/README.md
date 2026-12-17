@@ -35,7 +35,7 @@ Course [Chapter 5, Completing Your RISC-V CPU](https://github.com/stevehoover/LF
 
 Beyond the course:
 
-16. [Peripherals](peripherals.md): memory-mapped I/O: a number screen, a text screen, a dial, and the keyboard.
+16. [Peripherals](peripherals.md): memory-mapped I/O: a number screen, a text screen, and a dial.
 17. [Speed](speed.md): the fast path, the CPU at full speed, and what sets the limit.
 18. [Bytes and halfwords](bytes.md): `lb`, `lh`, `lbu`, `lhu`, `sb`, and `sh`, with byte writes in `DMEM`.
 19. [Halting](halt.md): `ecall`, `ebreak`, and errors stop the CPU, which then runs all of RV32I.

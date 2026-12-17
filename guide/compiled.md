@@ -148,7 +148,7 @@ Some things to notice in the compiler's work:
 1. Paste the `.word` lines into `IMEM`'s `ASM` tab in place of the last program.
 2. Reset the program, and click `PLAY` on the clock.
 
-The text screen fills with the sequence in hex (the lines are broken here to fit the page):
+The text screen fills with the sequence in hex, 64 letters to a line (the lines are broken differently here, to fit the page):
 
 ```
 1 1 2 3 5 8 D 15 22 37 59 90 E9 179 262 3DB 63D A18 1055 1A6D 2AC2 452F 6FF1 B520 12511

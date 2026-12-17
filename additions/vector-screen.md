@@ -53,7 +53,6 @@ The vector screen and the keyboard ([Keyboard from key parts](keyboard.md)) put 
 |---|---|---|
 | `OUT_W` (`NUMBER_SCREEN`) | `IO`, `IS_S`, `/A2`, `/A3`, `A4`, `A5` | store to `F0` |
 | `IO_TEXT_W` (text screen) | `IO`, `IS_S`, `A2`, `/A3`, `A4`, `A5` | store to `F4` |
-| `KBD_NEXT` (`KEYBOARD` part) | `IS_LOAD`, `IO`, `A2`, `A3`, `A4`, `A5` | load from `FC` |
 | `IO_VEC_W` (vector screen) | `IO`, `IS_S`, `/A3`, `A4`, `/A5` | store to `D0` or `D4` |
 
 The guide's decodes check only `A2` and `A3`, which is enough while `F0` to `FC` are the only devices.

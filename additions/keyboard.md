@@ -1,6 +1,6 @@
 # Keyboard from key parts
 
-The game's `KEYBOARD` part keeps a queue of typed characters, but any `KEYBOARD` on the board makes the clock's card say "slow because of a keyboard part (single key parts keep the fast path)": the board still runs as logic, but several times slower. This keyboard is built from single `KEY` parts instead. Each one is 1 while its key is held. There is no queue: a program reads which keys are down, and works out presses itself.
+The game's `KEYBOARD` part keeps a queue of typed characters, but any `KEYBOARD` on the board makes the clock's card say "slow because of a keyboard part (single key parts keep the fast path)", which is why [Peripherals](../guide/peripherals.md) has none. This keyboard is built from single `KEY` parts instead. Each one is 1 while its key is held. There is no queue: a program reads which keys are down, and works out presses itself.
 
 ## The chip
 
@@ -36,7 +36,7 @@ The game will not bind a key part to `ESC` either. Mods cannot set a binding: `t
 
 ## Addresses
 
-The keyboard takes the 16 bytes below the existing devices. Bit 4 of the address tells the two blocks apart, so the game's `KEYBOARD` part and its wiring from [Peripherals](../guide/peripherals.md) still answer at `FFFFFFF8` and `FFFFFFFC`.
+The keyboard takes the 16 bytes below the existing devices. Bit 4 of the address tells the two blocks apart, so the devices from [Peripherals](../guide/peripherals.md) still answer at `FFFFFFF0` and `FFFFFFF4`.
 
 | Address | Offset from `x0` | Read |
 |---|---|---|
@@ -52,7 +52,7 @@ The wiring, in the I/O area:
 3. A `MUX4X32` with `KEYS0` to `KEYS3` on `I0` to `I3`, `A2` on `S0`, and `A3` on `S1`.
 4. A `MUX2X32` between the I/O `MUX4X32` and the `IO_DATA` tag: the keyboard `MUX4X32`'s `OUT` on `I0` (`A4` is 0 for `E0` to `EC`), the I/O `MUX4X32`'s `OUT` on `I1`, and `A4` on `S`.
 
-The guide's decodes check only `A2` and `A3`. With the keyboard added, a load from `FFFFFFEC` would also fire the `KEYBOARD` part's `NEXT` and drop a key from its queue, and a store to `E0` to `EC` would act like one to `F0` to `FC`. The board now decodes every device on bits 2 to 5 (see the table in [Vector screen](vector-screen.md#address-decoding)), so `KBD_NEXT` checks `A4` and `A5` too.
+The guide's decodes check only `A2` and `A3`. With the keyboard added, a store to `E0` to `EC` would act like one to `F0` to `FC`. The board now decodes every device on bits 2 to 5 (see the table in [Vector screen](vector-screen.md#address-decoding)), so each answers only at its own addresses.
 
 ## Reading keys
 
