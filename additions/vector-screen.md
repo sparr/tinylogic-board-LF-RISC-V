@@ -59,4 +59,4 @@ The guide's decodes check only `A2` and `A3`, which is enough while `F0` to `FC`
 
 ## Speed
 
-Each line costs one store, plus another store to move the beam when the line doesn't start where the last one ended. A frame's lines are a small part of a program's work: [Elite](../lab/elite/PLAN.md) sends 350 to 1,100 lines a frame, and takes 35,000 to 70,000 instructions for most of them. A frame that takes much longer than that gives the picture time to fade before it is drawn again, so it flickers.
+Each line costs one store, plus another store to move the beam when the line doesn't start where the last one ended. A frame's lines are a small part of a program's work: Elite sends 350 to 1,100 lines a frame, and takes 35,000 to 70,000 instructions for most of them. A frame that takes much longer than that gives the picture time to fade before it is drawn again, so it flickers.
