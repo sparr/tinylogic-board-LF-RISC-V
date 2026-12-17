@@ -4,18 +4,18 @@ Goal: Final Fantasy (Square, 1987; the NES version as released in the USA in 199
 
 ## Rights
 
-ff1-recomp is MIT. Nothing from it is in this repository; `platform/tl_main.c` is new, following the structure of its `main.c`. The ROM is Square Enix's and is not fetched or published: put it in `data/` (gitignored).
+ff1-recomp is MIT. Nothing from it is in this repository but `patches/`; `platform/tl_main.c` is new, following the structure of its `main.c`. The ROM is Square Enix's and is not fetched or published: put it in `data/` (gitignored).
 
 ## Source
 
-`fetch.sh` clones ff1-recomp at commit `0363a85` (2026-11-06) into `src/`. It needs no patches. The game is plain C99 with SDL 3 only in `main.c`, `input.c`, and `audio.c` (and `ff1core.c`, its library front end, not built here); `platform/tl_main.c` replaces those three.
+`fetch.sh` clones ff1-recomp at commit `0363a85` (2026-11-06) into `src/` and applies one patch (below). The game is plain C99 with SDL 3 only in `main.c`, `input.c`, and `audio.c` (and `ff1core.c`, its library front end, not built here); `platform/tl_main.c` replaces those three.
 
 ff1-recomp draws each frame into a 256x240 buffer of palette RAM entries (0 to 31) and a 32-entry palette RAM of NES colors, as the NES's PPU would. Each picture shown:
 
 - the screen's palette follows palette RAM through the NES master palette (`data/generated/palette_data.h`) and the color emphasis bits; entries 32 to 63 are the same colors in grey, for FF1's monochrome columns. Only entries that change are stored.
 - the buffer's rows are copied (`tl_show8`) to the pixel screen, with the picture's shake offsets and blanked rows applied as `Ppu_ToRGBA` applies them. The 256 columns sit in the middle of the 320 (x 32 to 287). The screen shows 200 of the NES's 240 rows, rows 20 to 219 at first; Page Up and Page Down pan 2 rows a frame, and Home centres the picture again.
 
-`ppu.c`'s `Ppu_DrawBgTile`, under `TINYLOGIC` (set by `build.sh`), draws a tile that is wholly inside the clip rectangle a row at a time, 4 dots a word, through a table that spreads each bit plane byte into 8 dots. The pictures are the same as before, and a picture of the intro takes 447,000 instructions instead of 1,835,000. It is `patches/0001-bg-tile-fast-path.patch`, which `fetch.sh` applies.
+`ppu.c`'s `Ppu_DrawBgTile`, under `TINYLOGIC` (set by `build.sh`), draws a tile that is wholly inside the clip rectangle a row at a time, 4 dots a word, through a table that spreads each bit plane byte into 8 dots. The pictures are the same as before, with far fewer instructions. It is `patches/0001-bg-tile-fast-path.patch`, which `fetch.sh` applies.
 
 The game logic runs in whole NES frames, 60.0988 a second, from the clock, with up to 20 logic frames between pictures (`main.c` allows 4): a picture takes several NES frames' time on the board, and the logic is cheap, so the game keeps its speed. The controls are printed on the text screen at start-up. Built with `TL_EVERY_FRAME`, it runs one logic frame for each picture instead, whatever the time.
 
@@ -27,7 +27,7 @@ A ROM of Final Fantasy (USA) for the NES, with SHA-1 `c9cfbf5455085e198dce039298
 
 The program takes 645 KB: code 163 KB, constants 4 KB, and data and `.bss` 477 KB, most of it the game's tables that `romdata.c` fills from the ROM at start. The ROM adds 256 KB to the archive. The stack's top is the shared runtime's default, 16 MB.
 
-`.bss` lies in the image as zeros, before the archive, so the image is 645 KB plus the ROM.
+`.bss` lies in the image as zeros, before the archive, and the image is padded with zeros to `00040000` before `.data`, so it is about 735 KB plus the ROM (991 KB in all).
 
 ## Devices
 

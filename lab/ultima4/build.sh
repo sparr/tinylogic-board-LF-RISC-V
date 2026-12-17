@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build xu4 0.9 for the guide's CPU with one Big Memory and the multiplier (PLAN.md), on the shared
+# Build xu4 as of 2004-05-07 for the guide's CPU with one Big Memory and the multiplier (PLAN.md), on the shared
 # runtime (../common/README.md). Run fetch.sh first, and ../elite/fetch.sh for compiler-rt.
 #
 #   ./build.sh [NAME] [extra C flags]

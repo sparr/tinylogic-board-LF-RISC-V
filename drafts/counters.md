@@ -1,6 +1,6 @@
 # Counters and feedback
 
-This chapter does the course's last two [Chapter 2](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-2-digital-logic) labs: a [Counter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-counter), and the calculator from [calculator.md](calculator.md) turned into a [Recirculating Calculator](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-recirculating-calculator) that keeps its result. Both are a register whose next value is computed from its own current value. The CPU's program counter that you will build later uses the same idea.
+This chapter does the course's last two [Chapter 2](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#chapter-2-digital-logic) labs: a [Counter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-counter), and the calculator from [calculator.md](../guide/calculator.md) turned into a [Recirculating Calculator](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-recirculating-calculator) that keeps its result. Both are a register whose next value is computed from its own current value. The CPU's program counter that you will build later uses the same idea.
 
 ## The counter
 
@@ -48,9 +48,9 @@ An old-style pocket calculator keeps its last result and uses it as the first nu
 - `$val1[31:0] = >>1$out;`
 - `$out` = `$reset ? 0 :` the calculator's result.
 
-1. Place a `CLOCK`, a `TOGGLE` named `RST`, a `32-BIT NUMBER DIAL` named `VAL2`, and a `4-BIT NUMBER DIAL` named `OP` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
+1. Place a `CLOCK`, a `TOGGLE` named `RST`, a `32-BIT NUMBER DIAL` named `VAL2`, and a `2-BIT NUMBER DIAL` named `OP` on the left, and a `32-BIT NUMBER SCREEN` named `OUT` on the right.
 2. A `REG32` with the clock on its `CLK`. Its `Q` is `$val1`. Leave its `D` for step 5.
-3. A `CALC`: the register's `Q` on `VAL1`, and `VAL2` and `OP` on its `VAL2` and `OP`.
+3. A `CALC`: the register's `Q` on `A`, `VAL2` on `B`, and `OP` on `OP`.
 4. A `MUX2X32`: the `CALC`'s `OUT` on `I0`, nothing on `I1`, and `RST` on `S`.
 5. The `MUX2X32`'s `OUT` is `$out`: wire it to the `OUT` screen and to the register's `D`.
 
