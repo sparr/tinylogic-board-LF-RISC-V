@@ -1,6 +1,6 @@
-# Plan: one big memory for program and data (draft, 2026-12-16)
+# One big memory for program and data
 
-Replace `IMEM` (`ROM 64KX32`) and `DMEM` (`MEMORY 64KX32`) with one `BIG MEMORY 4GX32` that holds both the program and its data, and add a pixel screen whose dots are memory the CPU loads and stores. Nothing has been built on the CPU yet; the parts were checked in sandbox runs on 2026-12-16 ("Checks" below).
+Replace `IMEM` (`ROM 64KX32`) and `DMEM` (`MEMORY 64KX32`) with one `BIG MEMORY 4GX32` that holds both the program and its data, and add a pixel screen whose dots are memory the CPU loads and stores. Built on the board on 2026-12-16 (choice A), and the game ports in `lab/` run on it. The parts were checked in sandbox runs on 2026-12-16 ("Checks" below).
 
 ## Why
 
@@ -32,7 +32,7 @@ Card rows: `WORDS` 256, 4K, 64K, 1M, 16M, 4G; `BITS` 4 to 64; `WRITES`; read por
 - Stores can write code, and the next fetch sees it (self-modifying code and loaders work; with no pipeline, `fence.i` would be trivially correct).
 - The board loses a memory and its `WORDADDR`, and gains nothing but a wider word address for port B.
 
-**Starting over.** `RST` resets only the `PC`, so a program that changed its `.data` finds it changed on the next run. Today that is true of `DMEM` too, but Elite rebuilds `.data` at every start with `data_init`, and that goes away. Three answers, cheapest first:
+**Starting over.** `RST` resets only the `PC`, so a program that changed its `.data` finds it changed on the next run. Today that is true of `DMEM` too, but Elite rebuilds `.data` at every start with `data_init`, and that goes away. The clock's RESTART already starts over in full: it puts the big memory back to its stored contents, dropping every word the circuit wrote ("Checks" below). That covers starting over from the clock's card, but not `RST`. Three answers for `RST`, cheapest first:
 
 1. **In software:** the image holds a pristine copy of `.data` that `crt0` copies to `.data`'s run address at every start (the usual embedded layout, with separate load and run addresses in `link.ld`). A loop of 2 or 3 instructions a word: about 50,000 instructions for Elite's 18,210 words, once per start. Costs memory (the copy), not hardware. Recommended.
 2. Reload the image with `FILE` before running again.
@@ -87,6 +87,7 @@ Sandbox runs with `$TL_TOOLS/run-mod.sh` (Tiny Logic tools, not in this reposito
 |---|---|
 | Big memory reads | Both ports answer at once with no clock, each at its own address. |
 | Big memory writes | On the clock's rising edge while `write` is 1, to the word on `address`; both ports see it after the edge. `byte enables` `0010` changed only byte 1. Nothing is written while `write` is 0. |
+| Big memory across RESTART | RESTART puts the memory back to its stored contents. Words stored in the project and words written with the mod API's `memory` op are kept. Words the circuit wrote are dropped: a stored word the circuit overwrote gets its stored value back, and any other word goes back to 0. Restarting any clock does this, even one not wired to the memory. EDIT MEMORY and LOAD were not tried, but they keep their words in practice: the game ports' LOADed images survive RESTART. So a board whose program is LOADed seems to keep its memory, and one whose circuit writes the program or data seems to lose it. |
 | Pixel screen memory mode | The same, at 320 x 200 and 8 bits a dot: reads at once, writes on the edge, `byte enables` write single dots. Colors RGB332. |
 | Speed | The program `addi`, `sw`, `lw`, `sw` to `IO_SCREEN`, `jal` in a loop: 1.08 and 1.13 million instructions a second with `IMEM` and `DMEM`, 1.15 and 1.17 with one big memory. No slower. (The sandbox runs at `nice 19` on a loaded machine, so only the comparison counts.) |
 
@@ -95,12 +96,11 @@ Not checked:
 - **Loading a large image in the game:** pasting about 38,700 `.word` lines into the `ASM` tab, and the byte order of a 32-bit binary file through `FILE`. Both need the editor driven by hand or by input playback; quickest done by Sparr in the game. Since done: the game ports' `image.bin` files load through the Big Memory's LOAD and run. A LOAD writes only the image's own length: the rest of the memory keeps what was there before.
 - **The pixel screen on the CPU's fast path.** It was only tested on its own board.
 
-## Steps (A)
+## Building it (A)
 
-1. Load a large image by hand (the first "Not checked" item).
+1. Load a large image (the first "Not checked" item; done through LOAD).
 2. Model the new decode in `lab/cpu/`, and update `lab/elite/emu/`, `lab/c/link.ld`, and `crt0`.
 3. Build on the board: the big memory, the new decode, and the load mux. Run [`big-memory-test.s`](big-memory-test.s), then the course's test program, `bytes`, `halt`, `screens-test.s`, `keyboard-test.s`, and `multiply-test.s` again.
 4. Rebuild Elite without `data_init`, and run it on the board.
-5. Write `additions/big-memory.md` and `additions/pixel-screen.md` as built, and list them in `additions/README.md`.
 
 Rough cost: the board work is a session; Elite's rebuild is small once the emulator follows.

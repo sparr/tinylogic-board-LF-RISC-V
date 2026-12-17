@@ -41,7 +41,7 @@ Ports read their data (a WAD, LBX files, a ROM) with ordinary `fopen` and `fread
 - one 64-byte entry a file: a name of up to 55 bytes ending in 0, then its offset from the archive's start and its size
 - each file's bytes, at a 4-byte boundary
 
-Names are matched without case, with `\` read as `/` and a leading `./` or `/` ignored; a name with no match in its folder falls back to the first file of that base name. Opening a file for writing copies it into the heap, where it stays for the run; nothing is ever written back to the image. So a game's saves and settings last only until the CPU is reset: start-up sets up an empty heap. A project save keeps what was LOADed into the Big Memory; whether it also keeps words a program wrote, which a lasting save area would need, is not known yet. `opendir` lists one folder level.
+Names are matched without case, with `\` read as `/` and a leading `./` or `/` ignored; a name with no match in its folder falls back to the first file of that base name. Opening a file for writing copies it into the heap, where it stays for the run; nothing is ever written back to the image. So a game's saves and settings last only until the CPU is reset: start-up sets up an empty heap. A project save keeps what was LOADed into the Big Memory; whether it also keeps words a program wrote, which a lasting save area would need, is not known yet. The clock's RESTART drops every word a program wrote and puts the Big Memory back to its stored contents (`../../additions/big-memory.md`, "Checks"), so no save area could survive a RESTART anyway. `opendir` lists one folder level.
 
 The image, `build/<name>/image.bin`, is the Big Memory's contents from address 0, a byte at each address (each word little-endian), for the memory's LOAD.
 

@@ -198,7 +198,7 @@ After the core runs the course's programs. None of this is scheduled; the order 
 **Other add-ons:**
 
 - **Byte and halfword loads and stores:** now chapter 18.
-- **One memory for instructions and data,** with the `big memory 4gx32` part's two read ports, so a program can read its own code as data and write code: [`additions/big-memory-plan.md`](additions/big-memory-plan.md), with a pixel screen as video memory.
+- **One memory for instructions and data,** with the `big memory 4gx32` part's two read ports, so a program can read its own code as data and write code: [`additions/big-memory.md`](additions/big-memory.md), with a pixel screen as video memory.
 - **Trap on what the core does not run** (illegal instructions, `ecall`, `ebreak`) instead of halting, with the few machine-mode CSRs and Zicsr that needs; then a cycle counter (`rdcycle`) and a timer.
 - **RV32M:** multiply and divide, as a multi-cycle unit that stalls the core, or a single-cycle multiplier if the gate count and speed allow.
 - **A register file from flip-flops** instead of the game's part: 31 registers with enable, a write decoder, and two 32-to-1 read selects.
@@ -229,7 +229,7 @@ Intentionally skipped (2026-12-15). The guide's tables come from Python models o
 8. Game ports, 2026-12-16, for the board with one Big Memory (code and data from address 0, the bottom 64K words write-protected), the 320x200 pixel screen with its palette, and the I/O map in `lab/common/README.md`. They share a C runtime and file archive (`lab/common/`); each builds `build/game/image.bin`, which the Big Memory LOADs at address 0. Each prints its controls to the text screen at start-up; Delete stands in for Esc, which never reaches the board. All run in the emulator (`lab/elite/emu/`):
    - Zork I to III (`lab/zork/`), Simon Tatham's puzzles (`lab/puzzles/`), Doom (`lab/doom/`), and Final Fantasy (`lab/ff1/`, needs a ROM).
    - With the player's own game files in `data/`: Dune II (`lab/dune2/`), Master of Orion (`lab/moo1/`), and Ultima IV (`lab/ultima4/`). Another World (`lab/another-world/`) has no usable data yet.
-   - Files a game writes (saves, settings) are kept in the heap and lost at reset. A project save keeps what was LOADed into the Big Memory; whether it keeps words a program wrote is not known yet, and decides whether a save area could last.
+   - Files a game writes (saves, settings) are kept in the heap and lost at reset. A project save keeps what was LOADed into the Big Memory; whether it keeps words a program wrote is not known yet, and decides whether a save area could last. The clock's RESTART drops every word a program wrote, so a save area could last at most until a RESTART.
    - `lab/iomap/` tests the board's devices against the map.
 
 ## For the next full revision
