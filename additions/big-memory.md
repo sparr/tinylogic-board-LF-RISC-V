@@ -5,7 +5,7 @@ Replace `IMEM` (`ROM 64KX32`) and `DMEM` (`MEMORY 64KX32`) with one `BIG MEMORY 
 ## Why
 
 - **Loads can't read the program.** Constants and the starting values of `.data` have to reach `DMEM` some other way. Elite does it with `data_init`, an `li` and an `sw` for each word: 34,337 of `IMEM`'s 55,801 words (62%) are `data_init`, and the code itself is 20,468 words.
-- **64K words is too small for one memory holding everything.** Elite's code (20,468 words), `.data` (18,210), and `.bss` (27,619) come to 66,297 words before the stack. Today they fit because code and data are in two 64K memories. `BIG MEMORY` goes up to 4G words, and keeps only the 4 KB pages that have been written.
+- **64K words is too small for one memory holding everything.** Elite's code (20,468 words), `.data` (18,210), and `.bss` (27,619) come to 66,297 words before the stack. On the guide's CPU they fit only because code and data are in two 64K memories. `BIG MEMORY` goes up to 4G words, and keeps only the 4 KB pages that have been written.
 - **The game has the part for it.** `BIG MEMORY`'s card has `1 READ PORT` and `2 READ PORTS`. The game's own hint says the second port is so "a CPU can fetch an instruction on one while it loads and stores on the other". A single-cycle CPU needs exactly that: one fetch and one load in the same cycle.
 
 ## The part
@@ -38,7 +38,7 @@ Card rows: `WORDS` 256, 4K, 64K, 1M, 16M, 4G; `BITS` 4 to 64; `WRITES`; read por
 2. Reload the image with `FILE` before running again.
 3. **In hardware:** keep a `ROM` as a boot image, and copy it into the big memory on every reset, one word a cycle, with the `PC` as the counter and the decoder fed a no-op meanwhile. One `DFF` and a few muxes, 25 ms for 64K words at speed, and impractical when stepping by hand. Only worth it if something needs the code itself restored too.
 
-**Write protection** (built 2026-12-16): stores to the first 64K words, bytes `00000000` to `0003FFFF` (and their copies every 16 MB), are ignored. Two `zero8` chips (8-bit input, 1 when it is 0) on bytes 2 and 3 of the memory's word address (`MEM_WORD`, the port A `wordaddr24` output), an `AND`, and a `NOT` into a fourth input of the `AND4` that makes `MEM_W`. Loads, fetches, the screen, and the devices are not affected. There is no toggle, and a protected store does not stop the CPU; feeding `IS_S`, `/IO`, `/A30`, and the protect signal into the `HALT` `OR` would make it stop. Byte 3 of the word address is always 0, so its `zero8` can go. Programs keep everything they write (`.data` where it is used, `.bss`, the heap, and the stack) at `00040000` or above.
+**Write protection** (built 2026-12-16): stores to the first 64K words, bytes `00000000` to `0003FFFF`, are ignored. A `zero8` chip (8-bit input, 1 when it is 0) on byte 2 of the memory's word address (`MEM_WORD`, the port A `wordaddr24` output), and a `NOT` into a fourth input of the `AND4` that makes `MEM_W`. Loads, fetches, the screen, and the devices are not affected. There is no toggle, and a protected store does not stop the CPU; feeding `IS_S`, `/IO`, `/A30`, and the protect signal into the `HALT` `OR` would make it stop. Programs keep everything they write (`.data` where it is used, `.bss`, the heap, and the stack) at `00040000` or above.
 
 ### B. Keep separate memories, and let loads read the program
 
@@ -74,10 +74,13 @@ The screen works the same with A, B, or C.
 
 ## Software
 
-- `lab/c/link.ld`: `.text`, `.rodata`, and `.data`'s load copy one after another from 0, then `.data`'s run copy and `.bss` from `00040000`, above the write protection, with the heap after `.bss` and the stack at the top of the big memory's size.
-- `lab/c/crt0` and `towords.py`: `crt0` copies `.data` and zeroes `.bss`; the image is `.text` plus `.data` (`llvm-objcopy -O binary`), as `.word` lines for the `ASM` tab or as a binary file for `FILE`.
-- Elite: `rom.py` drops `data_init`, and `build.sh` links once. `emu/` follows the new map: one memory and the screen's range.
-- `lab/cpu/` models: the new decode, for the bench tables.
+The game ports' runtime, [`lab/common/rt/`](../lab/common/rt/), is built for this memory:
+
+- `link.ld`: `.text` and `.rodata` from 0, then `.data` and `.bss` from `00040000`, above the write protection, then the ports' file archive, the heap, and the stack at the top of the memory.
+- `crt0.S` sets the stack and zeroes `.bss`. It does not copy `.data`: the image holds `.data` in place, LOADed with the program. So a program started again with `RST` sees `.data` as the last run left it, unless the image is LOADed again.
+- `lab/elite/emu/` runs these images with one memory and the screen's range.
+
+Elite was not rebuilt for this memory: it still runs on `IMEM` and `DMEM`, with `data_init`.
 
 ## Checks (2026-12-16)
 
@@ -94,13 +97,4 @@ Sandbox runs with `$TL_TOOLS/run-mod.sh` (Tiny Logic tools, not in this reposito
 Not checked:
 
 - **Loading a large image in the game:** pasting about 38,700 `.word` lines into the `ASM` tab, and the byte order of a 32-bit binary file through `FILE`. Both need the editor driven by hand or by input playback; quickest done by Sparr in the game. Since done: the game ports' `image.bin` files load through the Big Memory's LOAD and run. A LOAD writes only the image's own length: the rest of the memory keeps what was there before.
-- **The pixel screen on the CPU's fast path.** It was only tested on its own board.
-
-## Building it (A)
-
-1. Load a large image (the first "Not checked" item; done through LOAD).
-2. Model the new decode in `lab/cpu/`, and update `lab/elite/emu/`, `lab/c/link.ld`, and `crt0`.
-3. Build on the board: the big memory, the new decode, and the load mux. Run [`big-memory-test.s`](big-memory-test.s), then the course's test program, `bytes`, `halt`, `screens-test.s`, `keyboard-test.s`, and `multiply-test.s` again.
-4. Rebuild Elite without `data_init`, and run it on the board.
-
-Rough cost: the board work is a session; Elite's rebuild is small once the emulator follows.
+- **The pixel screen on the CPU's fast path.** It was only tested on its own board. Since then the game ports draw on it on the CPU's board, at about 2 MHz.

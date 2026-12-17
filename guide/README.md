@@ -41,4 +41,3 @@ Beyond the course:
 19. [Halting](halt.md): `ecall`, `ebreak`, and errors stop the CPU, which then runs all of RV32I.
 20. [Compiled programs](compiled.md): C, compiled with Clang, running on your CPU.
 
-Chapters 16 to 20 are drafts, not yet built in the game.

@@ -4,7 +4,7 @@ The game's `KEYBOARD` part keeps a queue of typed characters, but any `KEYBOARD`
 
 ## The chip
 
-`keyboard mk1` is a project chip with four 32-bit outputs, `KEYS0` to `KEYS3`. Inside it:
+`RAW KEYBOARD MK1` is a project chip with four 32-bit outputs, `KEYS0` to `KEYS3`. Inside it:
 
 - 103 `KEY` parts: a 101-key US layout plus `CMD` (the Windows or Super key) and `MENU`. Each key's output goes to a `TAG` named after it.
 - Four `32-BIT SPLITTER`s at `PINS OF 1`, flipped to join, with a tag on each bit that is used. Their outputs go to `32-BIT TAG`s and on to the chip's outputs. Unused bits are left unwired and read 0.
@@ -48,7 +48,7 @@ The keyboard takes the 16 bytes below the existing devices. Bit 4 of the address
 The wiring, in the I/O area:
 
 1. A `TAG` named `A4` on bit 4 of the `8-BIT SPLITTER` that gives `A0` to `A3` from `ALU_SUM`.
-2. The `keyboard mk1` chip, with `32-BIT TAG`s `KEYS0` to `KEYS3` on its outputs.
+2. The `RAW KEYBOARD MK1` chip, with `32-BIT TAG`s `KEYS0` to `KEYS3` on its outputs.
 3. A `MUX4X32` with `KEYS0` to `KEYS3` on `I0` to `I3`, `A2` on `S0`, and `A3` on `S1`.
 4. A `MUX2X32` between the I/O `MUX4X32` and the `IO_DATA` tag: the keyboard `MUX4X32`'s `OUT` on `I0` (`A4` is 0 for `E0` to `EC`), the I/O `MUX4X32`'s `OUT` on `I1`, and `A4` on `S`.
 

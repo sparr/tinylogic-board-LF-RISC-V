@@ -11,3 +11,4 @@ Changes made to the finished computer beyond what the [guide](../guide/README.md
 Programs that use them:
 
 - [Elite](../lab/elite/README.md): Elite: The New Kind, in C, built for this CPU. It draws on the vector screen and reads the keyboard.
+- Game ports for one big memory, the pixel screen, the keyboard, and the floppy loader: Zork, Simon Tatham's puzzles, Doom, and others, with a shared C runtime and the I/O map they use ([`lab/common/README.md`](../lab/common/README.md)).
