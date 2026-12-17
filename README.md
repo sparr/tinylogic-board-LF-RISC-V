@@ -1,0 +1,9 @@
+This is a very early work in progress project to make a course to teach introductory digital logic, building circuits in the game Tiny Logic to mostly follow an existing open source CPU-building course.
+
+This README is intentionally very barebones. The first draft guide is in [guide/](guide/README.md). Optional additions to the build are in [additions/](additions/README.md). There's an overwhelming amount of information in [the plan](PLAN.md) and the various other directories.
+
+I, Sparr, the human owner of this account, have built all of the components in the guide and additions. The RISC-V RV32I Zmmul CPU and the computer peripherals around it work. It runs real games like Elite and Zork and Simon Tatham's Puzzles (very playable), Doom (not), and a few others. The guide does a middling job of teaching some of the topics I intended it to teach.
+
+I've leaned heavily on AI assistance here, doing research and simulations and test runs as I built the components and boards. I am not holding most of this out as my own work. This is not release-ready. I am only pushing it now so that there's something to refer to and motivate me to dive in and turn this into something I'd be proud to stamp my name on.
+
+Now that I've gotten to the end of the build and this first draft, I am going to take a break from the game for hopefully a short while. I expect there will be performance improvements, bug fixes, and new features in the near future, and then I'll pick this back up and give if the polish necessary to make it useful to someone who wants to learn about digital logic or basic computer architecture.
