@@ -6,6 +6,7 @@ Changes made to the finished computer beyond what the [guide](../guide/README.md
 - [Vector screen](vector-screen.md): the `VECTOR SCREEN` part at `FFFFFFD0` (move the beam) and `FFFFFFD4` (draw a line), with X and Y in one word. It also covers the full address decodes that keep the devices apart. Test program for all three screens: [`screens-test.s`](screens-test.s).
 - [Multiplying with a lookup table](multiply.md): the Zmmul extension (`mul`, `mulh`, `mulhsu`, `mulhu`) from 16 copies of a ROM holding every product of two bytes, with the divide instructions stopping the CPU. Test program: [`multiply-test.s`](multiply-test.s).
 - [One big memory](big-memory.md): one `BIG MEMORY 4GX32` with two read ports holds the program and its data in place of `IMEM` and `DMEM`, with a pixel screen as video memory. Test program: [`big-memory-test.s`](big-memory-test.s).
+- [Loading programs from a floppy disk](floppy.md): the `FLOPPY DRIVE` part at `FFFFFFDC`, read a byte at a time by a loader at address 0 that puts a whole disk at `00040000` and jumps there. Loader: [`floppy-loader.s`](floppy-loader.s). A set-aside design: [floppy-dma-idea.md](floppy-dma-idea.md).
 
 Programs that use them:
 
