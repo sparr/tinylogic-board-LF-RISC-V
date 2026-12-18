@@ -65,6 +65,8 @@ The speed also depends on the computer the game runs on, so compare your own num
 
 ## Making it faster
 
+**Use built-in parts for state.** Flip-flops are some of the slower circuits to simulate, and every `REG32` adds 32 of them. That is why the CPU keeps the `PC` and `NUMBER_SCREEN` in `REGISTER FILE` parts, as [PC and fetch](fetch.md) explained, using only the first register of each. On one computer, the CPU with `REG32`s ran at about 1.5 million cycles a second, and with register files at about 2.5 million.
+
 **Give a chip only the bits it reads.** `INSTR_TYPE`, `DECODE`, and `DECODE_REST` each take the whole 32-bit `INSTR`, but the first thing inside each is a `DEC_BITS`, and everything after it reads only those 16 bits. At 32 input bits the chips are too big to be tables, so the game opens them, down to the gate chips inside each `MATCH16`: about 870 small tables for the three. Moved into a chip of its own with a 16-bit input, each one's logic becomes one table. Running a compiled game, this made the CPU about 6% faster.
 
 Fewer tables is not always faster: in the same tests, cutting the ALU into fewer, bigger tables made the CPU slightly slower. So measure each change: change one thing, run the same program, and read `REALLY` several times before and after, since it varies by up to about an eighth from one run to the next.

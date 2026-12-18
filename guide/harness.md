@@ -20,7 +20,7 @@ This CPU does all of that in one clock cycle: each rising edge of the clock fini
 
 | Block | Chapter | Built from |
 |---|---|---|
-| PC logic and fetch | [PC and fetch](fetch.md) | a `REG32`, an `ADD32`, `MUX2X32`s, and a `ROM` part |
+| PC logic and fetch | [PC and fetch](fetch.md) | a `REGISTER FILE 32X32` part, an `ADD32`, `MUX2X32`s, and a `ROM` part |
 | Decode | [Decode](decode.md) | new matching chips, splitters, and `MUX2X32`s |
 | Register file, ALU, and write-back | [The register file and the first ALU](regfile.md) | the game's `REGISTER FILE 32X32` part, an `ADD32`, and gates |
 | Branches | [Branches](branches.md) | a `SUB32`, gates, an `ADD32`, and a `MUX2X32` |

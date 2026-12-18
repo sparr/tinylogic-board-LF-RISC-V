@@ -19,7 +19,11 @@ $pc[31:0] = >>1$next_pc;
 
 ![The course's initial PC logic: a flip-flop holding $pc, an adder making $pc + 4, and a mux that picks 0 while $reset is 1](images/pc_inc.png)
 
-This is the course's [Counter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-counter) lab, counting by 4 instead of 1: a register, an adder that feeds it its own value plus 4, and a mux that picks 0 while `RST` is on. Two tricks keep it small:
+This is the course's [Counter](https://github.com/stevehoover/LF-Building-a-RISC-V-CPU-Core-Course/blob/main/course.md#lab-counter) lab, counting by 4 instead of 1: a register, an adder that feeds it its own value plus 4, and a mux that picks 0 while `RST` is on.
+
+You already built a 32-bit register, the `REG32`. You could use it here to store the current value of the counter. However, flip flops are some of the slower circuits to simulate in Tiny Logic, and you add 32 of them to the circuit for every register chip. To keep the simulation running efficiently as your computer gets more complex, you should switch to using the built-in `REGISTER FILE` part.
+
+Two tricks keep the loop small:
 
 - **A mux input with nothing wired to it reads 0**, so the reset value needs no constant.
 - **A number dial on the main board is a constant.** It isn't inside a chip, so it never becomes a pin.
@@ -28,9 +32,10 @@ The loop is three parts wired to each other, so it uses direct wires. It runs le
 
 1. On the left, a `32-BIT NUMBER DIAL` named `B`, set to `4`, and an `ADD32` with the dial on its `B`.
 2. To its right, leaving a gap, a `MUX2X32` with the `ADD32`'s `SUM` on `I0`, nothing on `I1`, and an `RST` tag on `S`.
-3. To its right, a `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`.
-4. The register's `Q` goes back to the `ADD32`'s `A`, and on to a `32-BIT TAG` named `PC` at the far right.
-5. In the monitor area, a `32-BIT NUMBER SCREEN` named `PC`, on a `PC` tag.
+3. To its right, a `REGISTER FILE 32X32` named `PC_REG`. On its card, set `REG 0` to `LIKE THE REST`, since otherwise register 0 always reads 0. Leave its three register-number pins, `WRITE REGISTER`, `READ REGISTER 1`, and `READ REGISTER 2`, unwired so it only ever writes or reads its first register.
+4. The mux's `OUT` goes to its `DATA IN`, a `CLK` tag to its `CLOCK`, and a `TOGGLE` named `1`, set to `1`, to its `WRITE`, so it takes a new value on every rising edge.
+5. Its `REGISTER 1` goes back to the `ADD32`'s `A`, and on to a `32-BIT TAG` named `PC` at the far right.
+6. In the monitor area, a `32-BIT NUMBER SCREEN` named `PC`, on a `PC` tag.
 
 The gap between the `ADD32` and the `MUX2X32` is for the [Branches](branches.md) chapter, which puts another mux on that wire.
 

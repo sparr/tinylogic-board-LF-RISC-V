@@ -48,10 +48,10 @@ $tty_wr = $is_s_instr && $io && $addr[2];
 
 ## Output: `NUMBER_SCREEN`
 
-`NUMBER_SCREEN` is a register the program writes and a number screen shows. It is the `PC`'s register again, with a load enable in place of the reset: a mux that feeds the register's own `Q` back to its `D`, except during a store to `FFFFFFF0`.
+`NUMBER_SCREEN` is a register the program writes and a number screen shows. It is a register file used like `PC_REG`, but it takes a new value only during a store to `FFFFFFF0`. The register file's `WRITE` pin does that on its own, so it needs no mux.
 
-1. In the I/O area, a `MUX2X32`. Its `I1` gets a `SRC2_VALUE` tag, and its `S` an `OUT_W` tag.
-2. A `REG32` with the mux's `OUT` on its `D` and a `CLK` tag on its `CLK`. Its `Q` goes to a `32-BIT TAG` named `NUMBER_SCREEN`, and back to the mux's `I0`, either by wire or by another `NUMBER_SCREEN` tag.
+1. In the I/O area, a `REGISTER FILE 32X32` named `NUMBER_REG`, with `REG 0` set to `LIKE THE REST` on its card, as for `PC_REG`. Leave its three register-number pins unwired so it only ever writes or reads its first register.
+2. A `SRC2_VALUE` tag on its `DATA IN`, an `OUT_W` tag on its `WRITE`, and a `CLK` tag on its `CLOCK`. Its `REGISTER 1` goes to a `32-BIT TAG` named `NUMBER_SCREEN`.
 3. In the I/O outputs area, a `32-BIT NUMBER SCREEN` named `NUMBER_SCREEN` on a `NUMBER_SCREEN` tag.
 
 `NUMBER_SCREEN` keeps the last value a program wrote, until the next write. It has no reset, so it may show anything until the first write.

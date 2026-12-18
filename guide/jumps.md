@@ -19,10 +19,10 @@ $next_pc[31:0] = $reset ? 32'b0 :
 ## On the main board
 
 1. In the `PC` loop, unwire the `TAKEN_BR` tag from the branch mux's `S`. Put an `OR` there, with that `TAKEN_BR` tag on one input and an `IS_JAL` tag on the other, and its output on `S`.
-2. Delete the wire from the branch mux's `OUT` to the reset mux's `I0`, and move the reset mux and the `REG32` to the right to make room.
+2. Delete the wire from the branch mux's `OUT` to the reset mux's `I0`, and move the reset mux and `PC_REG` to the right to make room.
 3. In the gap, a `MUX2X32` with the branch mux's `OUT` on `I0`, an `ALU_SUM` tag on `I1`, and an `IS_JALR` tag on `S`. Its `OUT` goes to the reset mux's `I0`.
 
-From left to right, the loop is now: the adder for `PC` + 4, the branch mux, the `jalr` mux, the reset mux, and the `REG32`.
+From left to right, the loop is now: the adder for `PC` + 4, the branch mux, the `jalr` mux, the reset mux, and `PC_REG`.
 
 ## Running the test program
 

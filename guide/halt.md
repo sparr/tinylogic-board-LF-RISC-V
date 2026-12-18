@@ -90,13 +90,13 @@ The CPU stops by keeping the same `PC`. The next cycle fetches the same instruct
 
 In the `PC` loop, the `jalr` mux's `OUT` is the next `PC`, unless the CPU halts or resets. Its bit 0 has to become 0, for `jalr`, and its bit 1 is `NPC1`. Branches and `jal` never set bit 0, so clearing it for every instruction is the same as clearing it for `jalr`.
 
-1. Delete the wire from the `jalr` mux's `OUT` to the reset mux's `I0`, and move the reset mux and the `REG32` to the right to make room for two groups of parts.
+1. Delete the wire from the `jalr` mux's `OUT` to the reset mux's `I0`, and move the reset mux and `PC_REG` to the right to make room for two groups of parts.
 2. In the gap, a `32-BIT SPLITTER` at `PINS OF 8` on the `jalr` mux's `OUT`, and an `8-BIT SPLITTER` on its low byte. The `8-BIT SPLITTER`'s bit 1 (`2`) also goes to a `TAG` named `NPC1`.
 3. A flipped `8-BIT SPLITTER`, with the low byte's bits 1 to 7 on its bits 1 to 7. Leave its bit 0 unwired, so it is 0.
 4. A flipped `32-BIT SPLITTER` at `PINS OF 8`, with the new low byte on its top pin, and the first splitter's other three bytes on the other three, in order.
 5. Then a `MUX2X32` with the joiner's output on `I0`, a `PC` tag on `I1`, and a `HALT` tag on `S`. Its `OUT` goes to the reset mux's `I0`, so `RST` still wins and starts the program over.
 
-From left to right, the loop is now: the adder for `PC` + 4, the branch mux, the `jalr` mux, the splitters, the halt mux, the reset mux, and the `REG32`.
+From left to right, the loop is now: the adder for `PC` + 4, the branch mux, the `jalr` mux, the splitters, the halt mux, the reset mux, and `PC_REG`.
 
 Then the stop signal:
 
